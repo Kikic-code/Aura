@@ -1,0 +1,251 @@
+.login-container {
+    display: flex;
+    min-height: 100vh;
+    background: radial-gradient(circle at top, #2b6cb0 0%, #0b1220 45%, #07101b 100%);
+    overflow: hidden;
+}
+
+/* Left Panel - Branding */
+.login-left-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 3rem;
+    color: white;
+}
+
+.branding-section {
+    width: 100%;
+}
+
+.aura-logo {
+    font-size: clamp(2.5rem, 5vw, 4rem);
+    font-weight: 700;
+    letter-spacing: 4px;
+    margin-bottom: 0.5rem;
+    font-family: 'Space Grotesk', 'Syne', sans-serif;
+    color: var(--color-white);
+}
+
+.aura-tagline {
+    font-size: clamp(0.875rem, 2vw, 1.125rem);
+    color: var(--color-muted);
+    max-width: 300px;
+    font-weight: 400;
+    line-height: 1.5;
+}
+
+/* Feature Pills */
+.features-section {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    width: 100%;
+    max-width: 350px;
+}
+
+.feature-pill {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    border-radius: var(--radius-md);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    transition: all 0.3s ease;
+}
+
+.feature-pill:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+.feature-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--color-primary);
+    flex-shrink: 0;
+}
+
+.feature-text {
+    font-size: var(--font-size-base);
+    font-weight: 500;
+    color: var(--color-white);
+}
+
+/* Right Panel - Login Card */
+.login-right-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 2rem;
+    position: relative;
+}
+
+.login-card {
+    width: 100%;
+    max-width: 420px;
+    background: rgba(14, 20, 32, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: var(--radius-lg);
+    padding: 2rem;
+    box-shadow: var(--shadow-lg);
+    backdrop-filter: blur(10px);
+}
+
+.login-header {
+    margin-bottom: 2rem;
+    text-align: left;
+}
+
+.login-header h2 {
+    font-size: var(--font-size-2xl);
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    color: var(--color-white);
+}
+
+.login-header p {
+    font-size: var(--font-size-sm);
+    color: var(--color-muted);
+    line-height: 1.5;
+}
+
+.login-content {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.login-content>div {
+    width: 100%;
+}
+
+/* Google OAuth Button */
+:global(.google-login-button) {
+    width: 100% !important;
+    height: 48px !important;
+    border-radius: var(--radius-md) !important;
+    background: white !important;
+    border: none !important;
+    font-weight: 600 !important;
+    cursor: pointer !important;
+    transition: all 0.3s ease !important;
+}
+
+:global(.google-login-button:hover) {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+    background: #f9f9f9 !important;
+}
+
+.loading-text {
+    text-align: center;
+    font-size: var(--font-size-sm);
+    color: var(--color-primary);
+    animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+
+    0%,
+    100% {
+        opacity: 0.6;
+    }
+
+    50% {
+        opacity: 1;
+    }
+}
+
+/* Warning & Error Boxes */
+.warning-box,
+.error-box {
+    padding: 1rem;
+    border-radius: var(--radius-md);
+    font-size: var(--font-size-sm);
+}
+
+.warning-box {
+    background: rgba(59, 130, 246, 0.1);
+    color: #93c5fd;
+    border: 1px solid rgba(59, 130, 246, 0.2);
+}
+
+.warning-box strong {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+}
+
+.warning-box code {
+    background: rgba(0, 0, 0, 0.2);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: 'Courier New', monospace;
+    font-size: 0.8em;
+}
+
+.error-box {
+    background: rgba(237, 98, 98, 0.12);
+    color: var(--color-error-light);
+    border: 1px solid rgba(237, 98, 98, 0.2);
+}
+
+.prototype-note {
+    position: absolute;
+    bottom: 2rem;
+    font-size: var(--font-size-xs);
+    color: var(--color-muted);
+    text-align: center;
+    max-width: 400px;
+    opacity: 0.7;
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+    .login-container {
+        flex-direction: column;
+    }
+
+    .login-left-panel {
+        padding: 2rem;
+        min-height: 40vh;
+    }
+
+    .login-right-panel {
+        min-height: 60vh;
+        padding: 1.5rem;
+    }
+
+    .aura-logo {
+        font-size: 2rem;
+    }
+
+    .aura-tagline {
+        font-size: 0.875rem;
+    }
+}
+
+@media (max-width: 640px) {
+    .login-card {
+        padding: 1.5rem;
+    }
+
+    .login-header h2 {
+        font-size: var(--font-size-xl);
+    }
+
+    .features-section {
+        gap: 1rem;
+    }
+
+    .feature-pill {
+        padding: 0.75rem;
+        font-size: 0.875rem;
+    }
+}

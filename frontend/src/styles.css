@@ -1,0 +1,89 @@
+:root {
+    color-scheme: normal;
+    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #0b1220;
+    color: #edf2f7;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at top, #2b6cb0 0%, #0b1220 45%, #07101b 100%);
+}
+
+.app-shell {
+    display: flex;
+    min-height: 100vh;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+}
+
+.login-card {
+    max-width: 420px;
+    width: 100%;
+    background: rgba(14, 20, 32, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 24px;
+    padding: 2rem;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.3);
+}
+
+.login-card h1 {
+    margin: 0 0 0.5rem;
+    font-size: clamp(2rem, 2.5vw, 2.5rem);
+}
+
+.login-card p {
+    line-height: 1.6;
+    margin: 0 0 1.75rem;
+    color: #b4beca;
+}
+
+.warning-box,
+.error-text {
+    margin-top: 1rem;
+    padding: 1rem;
+    border-radius: 14px;
+    background: rgba(237, 98, 98, 0.12);
+    color: #ffb3b3;
+    border: 1px solid rgba(237, 98, 98, 0.2);
+}
+
+.profile-card {
+    display: grid;
+    gap: 1rem;
+    text-align: center;
+}
+
+.profile-card img {
+    width: 96px;
+    height: 96px;
+    border-radius: 999px;
+    object-fit: cover;
+    margin: 0 auto;
+    border: 3px solid rgba(255, 255, 255, 0.12);
+}
+
+.profile-card h2 {
+    margin: 0;
+}
+
+.profile-card button {
+    cursor: pointer;
+    border: none;
+    border-radius: 999px;
+    padding: 0.75rem 1.4rem;
+    background: linear-gradient(135deg, #4f46e5, #22c55e);
+    color: white;
+    font-weight: 600;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.profile-card button:hover {
+    transform: translateY(-1px);
+}

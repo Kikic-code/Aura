@@ -16,7 +16,16 @@ function Login() {
   useEffect(() => {
     const token = localStorage.getItem('auth_token');
     if (token) {
-      navigate('/onboarding');
+      fetch(`${API_BASE_URL}/brands/me`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      }).then(res => {
+        if (res.ok) navigate('/dashboard');
+        else navigate('/onboarding');
+      }).catch(() => {
+        navigate('/onboarding');
+      });
     }
   }, [navigate]);
 
@@ -50,7 +59,19 @@ function Login() {
         const authData = await response.json();
         localStorage.setItem('auth_token', authData.access_token);
         localStorage.setItem('user', JSON.stringify(authData.user));
-        navigate('/onboarding');
+        
+        try {
+          const brandRes = await fetch(`${API_BASE_URL}/brands/me`, {
+            headers: { 'Authorization': `Bearer ${authData.access_token}` }
+          });
+          if (brandRes.ok) {
+            navigate('/dashboard');
+          } else {
+            navigate('/onboarding');
+          }
+        } catch (e) {
+          navigate('/onboarding');
+        }
       } else {
         const errorData = await response.json();
         setError(errorData.detail || 'Authentication failed');

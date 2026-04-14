@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Sidebar from '../components/Sidebar';
 import '../styles/profile.css';
 
@@ -8,20 +8,72 @@ function Profile() {
   const [formData, setFormData] = useState({
     name: user.name || '',
     email: user.email || '',
-    company: localStorage.getItem('company') || 'Not specified',
-    industry: localStorage.getItem('industry') || 'Not specified',
+    company: 'Loading...',
+    industry: 'Loading...',
     role: localStorage.getItem('role') || 'Not specified',
   });
+  const [brandId, setBrandId] = useState(null);
+
+  useEffect(() => {
+    const fetchBrand = async () => {
+      const token = localStorage.getItem('auth_token');
+      const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+      if (!token) return;
+
+      try {
+        const response = await fetch(`${API_BASE_URL}/brands/me`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (response.ok) {
+          const data = await response.json();
+          setBrandId(data.id);
+          setFormData(prev => ({
+            ...prev,
+            company: data.name || 'Not specified',
+            industry: data.industry || 'Not specified'
+          }));
+        }
+      } catch (e) {
+        console.error('Failed to load brand data for profile');
+      }
+    };
+    fetchBrand();
+  }, []);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  const handleSave = () => {
-    localStorage.setItem('company', formData.company);
-    localStorage.setItem('industry', formData.industry);
+  const handleSave = async () => {
     localStorage.setItem('role', formData.role);
+    
+    if (brandId) {
+      const token = localStorage.getItem('auth_token');
+      const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+      try {
+        const res = await fetch(`${API_BASE_URL}/brands/${brandId}`, {
+           headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (res.ok) {
+          const existingData = await res.json();
+          await fetch(`${API_BASE_URL}/brands/${brandId}`, {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({
+              ...existingData,
+              name: formData.company,
+              industry: formData.industry,
+            })
+          });
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
     setEditMode(false);
   };
 

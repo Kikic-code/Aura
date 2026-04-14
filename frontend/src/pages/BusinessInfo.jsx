@@ -62,17 +62,38 @@ function BusinessInfo() {
   const [formData, setFormData] = useState(defaultData);
   const [editMode, setEditMode] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [brandId, setBrandId] = useState(null);
 
   useEffect(() => {
-    const saved = localStorage.getItem('onboarding_data');
-    if (saved) {
+    const fetchBrand = async () => {
+      const token = localStorage.getItem('auth_token');
+      const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+      if (!token) return;
+
       try {
-        setFormData(JSON.parse(saved));
+        const response = await fetch(`${API_BASE_URL}/brands/me`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (response.ok) {
+          const data = await response.json();
+          setBrandId(data.id);
+          setFormData({
+            businessName: data.name || '',
+            industry: data.industry || 'Electronics',
+            description: data.description || '',
+            brandKeywords: data.keywords || [],
+            aspects: data.aspects || [],
+            competitorBrands: data.competitors || [],
+            dataSources: data.data_sources || defaultData.dataSources
+          });
+        }
       } catch (e) {
-        console.error('Failed to parse onboarding data');
+        console.error('Failed to load brand data');
+      } finally {
+        setLoading(false);
       }
-    }
-    setLoading(false);
+    };
+    fetchBrand();
   }, []);
 
   const handleChange = (e) => {
@@ -91,20 +112,41 @@ function BusinessInfo() {
     }));
   };
 
-  const handleSave = () => {
-    localStorage.setItem('onboarding_data', JSON.stringify(formData));
-    setEditMode(false);
+  const handleSave = async () => {
+    if (!brandId) return;
+    const token = localStorage.getItem('auth_token');
+    const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/brands/${brandId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          name: formData.businessName,
+          industry: formData.industry,
+          description: formData.description,
+          keywords: formData.brandKeywords,
+          competitors: formData.competitorBrands,
+          aspects: formData.aspects,
+          data_sources: formData.dataSources
+        })
+      });
+
+      if (response.ok) {
+        setEditMode(false);
+      } else {
+        console.error("Failed to save brand data");
+      }
+    } catch (e) {
+      console.error(e);
+    }
   };
 
   const handleCancel = () => {
-    // Revert to saved
-    const saved = localStorage.getItem('onboarding_data');
-    if (saved) {
-      setFormData(JSON.parse(saved));
-    } else {
-      setFormData(defaultData);
-    }
-    setEditMode(false);
+    window.location.reload();
   };
 
   if (loading) return null;

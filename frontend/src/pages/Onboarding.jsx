@@ -73,12 +73,36 @@ function Onboarding() {
   const handleNext = () => setStep(prev => Math.min(prev + 1, 3));
   const handleBack = () => setStep(prev => Math.max(prev - 1, 1));
   
-  const handleFinish = () => {
-    // In a real app we would POST this to an API here
-    console.log("Onboarding Data Submitting:", formData);
-    localStorage.setItem('onboarding_data', JSON.stringify(formData));
-    localStorage.setItem('onboarding_complete', 'true');
-    navigate('/dashboard');
+  const handleFinish = async () => {
+    const token = localStorage.getItem('auth_token');
+    const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/brands`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          name: formData.businessName,
+          industry: formData.industry,
+          description: formData.description,
+          keywords: formData.brandKeywords,
+          competitors: formData.competitorBrands,
+          aspects: formData.aspects,
+          data_sources: formData.dataSources
+        })
+      });
+
+      if (response.ok) {
+        navigate('/dashboard');
+      } else {
+        console.error("Failed to save brand data");
+      }
+    } catch (e) {
+      console.error(e);
+    }
   };
 
   const renderProgress = () => {

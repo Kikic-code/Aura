@@ -27,3 +27,8 @@ build/
 # OS
 .DS_Store
 Thumbs.db
+
+# Data and Media
+uploads/
+*.sqlite3
+*.db

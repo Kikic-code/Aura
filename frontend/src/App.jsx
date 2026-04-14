@@ -6,6 +6,7 @@ import Sentiment from './pages/Sentiment';
 import Aspects from './pages/Aspects';
 import Alerts from './pages/Alerts';
 import Compare from './pages/Compare';
+import Onboarding from './pages/Onboarding';
 import ProtectedRoute from './components/ProtectedRoute';
 import './styles/theme.css';
 
@@ -59,6 +60,14 @@ function App() {
           element={
             <ProtectedRoute>
               <Compare />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/onboarding"
+          element={
+            <ProtectedRoute>
+              <Onboarding />
             </ProtectedRoute>
           }
         />

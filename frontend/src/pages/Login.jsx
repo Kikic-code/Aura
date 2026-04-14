@@ -16,7 +16,7 @@ function Login() {
   useEffect(() => {
     const token = localStorage.getItem('auth_token');
     if (token) {
-      navigate('/dashboard');
+      navigate('/onboarding');
     }
   }, [navigate]);
 
@@ -50,7 +50,7 @@ function Login() {
         const authData = await response.json();
         localStorage.setItem('auth_token', authData.access_token);
         localStorage.setItem('user', JSON.stringify(authData.user));
-        navigate('/dashboard');
+        navigate('/onboarding');
       } else {
         const errorData = await response.json();
         setError(errorData.detail || 'Authentication failed');

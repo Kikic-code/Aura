@@ -18,6 +18,7 @@ function Sidebar() {
     { label: 'Aspects', path: '/aspects', icon: '🔍' },
     { label: 'Alerts', path: '/alerts', icon: '🚨' },
     { label: 'Compare', path: '/compare', icon: '⚔️' },
+    { label: 'Business Info', path: '/business-info', icon: '🏢' },
   ];
 
   return (

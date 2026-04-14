@@ -10,7 +10,7 @@
 .aspect-card {
   background: var(--color-navy);
   border-radius: var(--radius-md);
-  padding: var(--space-6);
+  padding: var(--space-8);
   border: 1px solid rgba(255, 255, 255, 0.05);
 }
 
@@ -52,11 +52,11 @@
 
 .heatmap-cell {
   text-align: center;
-  padding: 16px;
+  padding: 24px 16px;
   border-radius: var(--radius-sm);
   color: #fff;
   font-weight: 600;
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-base);
   transition: transform 0.2s;
   cursor: default;
 }

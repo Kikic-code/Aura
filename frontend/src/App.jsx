@@ -7,6 +7,7 @@ import Aspects from './pages/Aspects';
 import Alerts from './pages/Alerts';
 import Compare from './pages/Compare';
 import Onboarding from './pages/Onboarding';
+import BusinessInfo from './pages/BusinessInfo';
 import ProtectedRoute from './components/ProtectedRoute';
 import './styles/theme.css';
 
@@ -68,6 +69,14 @@ function App() {
           element={
             <ProtectedRoute>
               <Onboarding />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/business-info"
+          element={
+            <ProtectedRoute>
+              <BusinessInfo />
             </ProtectedRoute>
           }
         />

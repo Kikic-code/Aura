@@ -76,6 +76,7 @@ function Onboarding() {
   const handleFinish = () => {
     // In a real app we would POST this to an API here
     console.log("Onboarding Data Submitting:", formData);
+    localStorage.setItem('onboarding_data', JSON.stringify(formData));
     localStorage.setItem('onboarding_complete', 'true');
     navigate('/dashboard');
   };

@@ -61,16 +61,17 @@ function Aspects() {
     <div className="dashboard-layout">
       <Sidebar />
 
-      <main className="dashboard-main aspects-main">
-        <div className="dashboard-header">
-          <div className="header-left">
-            <h1>Aspect Analysis</h1>
-            <p>Drill down into product features driving sentiment</p>
+      <main className="dashboard-main">
+        <div className="dashboard-content">
+          <div className="dashboard-header" style={{ padding: 0, borderBottom: 'none' }}>
+            <div className="header-left">
+              <h1>Aspect Analysis</h1>
+              <p>Drill down into product features driving sentiment</p>
+            </div>
           </div>
-        </div>
 
-        {/* Heatmap Row */}
-        <div className="aspect-card heatmap-card">
+          {/* Heatmap Row */}
+          <div className="aspect-card heatmap-card" style={{ flexShrink: 0 }}>
           <h3>Aspect Sentiment Heatmap</h3>
           <div className="table-container">
             <table className="heatmap-table">
@@ -103,8 +104,8 @@ function Aspects() {
           </div>
         </div>
 
-        {/* Bar Chart Row */}
-        <div className="aspect-card bar-chart-card">
+          {/* Bar Chart Row */}
+          <div className="aspect-card bar-chart-card" style={{ flexShrink: 0 }}>
           <h3>Aspect Detail Comparison</h3>
           <p className="chart-subtitle">Click a bar to filter reviews below</p>
           <ResponsiveContainer width="100%" height={300}>
@@ -128,8 +129,8 @@ function Aspects() {
           </ResponsiveContainer>
         </div>
 
-        {/* Reviews Row */}
-        <div className="aspect-card reviews-list-card">
+          {/* Reviews Row */}
+          <div className="aspect-card reviews-list-card" style={{ flexShrink: 0 }}>
           <div className="selected-aspect-header">
              <h3>Showing reviews mentioning: <span>{selectedAspect}</span></h3>
           </div>
@@ -144,8 +145,8 @@ function Aspects() {
                <div className="no-reviews">No sample reviews available.</div>
             )}
           </div>
+          </div>
         </div>
-
       </main>
     </div>
   );

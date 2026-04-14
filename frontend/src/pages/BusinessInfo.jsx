@@ -63,6 +63,7 @@ function BusinessInfo() {
   const [editMode, setEditMode] = useState(false);
   const [loading, setLoading] = useState(true);
   const [brandId, setBrandId] = useState(null);
+  const [isCollecting, setIsCollecting] = useState(false);
 
   useEffect(() => {
     const fetchBrand = async () => {
@@ -147,6 +148,29 @@ function BusinessInfo() {
 
   const handleCancel = () => {
     window.location.reload();
+  };
+
+  const handleRunCollection = async () => {
+    if (!brandId) return;
+    setIsCollecting(true);
+    const token = localStorage.getItem('auth_token');
+    const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/brands/${brandId}/collect`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        alert("Data collection finished successfully! Check terminal for logs.");
+      } else {
+        alert("Failed to run collection.");
+      }
+    } catch (e) {
+      alert("Error triggering collection.");
+    } finally {
+      setIsCollecting(false);
+    }
   };
 
   if (loading) return null;
@@ -288,7 +312,19 @@ function BusinessInfo() {
           </div>
 
           <div className="binfo-card">
-            <h2>Data Collection Sources</h2>
+            <div className="collection-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+              <h2>Data Collection Sources</h2>
+              {!editMode && (
+                <button 
+                  className="btn-primary" 
+                  onClick={handleRunCollection}
+                  disabled={isCollecting}
+                  style={{ padding: '0.5rem 1rem', fontSize: '0.875rem' }}
+                >
+                  {isCollecting ? 'Scraping Data...' : 'Run Data Collection Now'}
+                </button>
+              )}
+            </div>
             <div className="binfo-sources-grid">
               {['youtube', 'reddit', 'news', 'rss'].map((source) => (
                 <div key={source} className="source-item">

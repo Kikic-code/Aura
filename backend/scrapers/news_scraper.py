@@ -2,13 +2,16 @@ import requests
 from bs4 import BeautifulSoup
 import os
 
-def scrape_news(brand_name, keywords):
+def scrape_news(brand_name, keywords, industry=None):
     api_key = os.getenv("NEWS_API_KEY")
     if not api_key:
         print("Missing NEWS_API_KEY")
         return []
 
     search_query = brand_name
+    if industry and industry.lower() != 'other':
+        search_query += f" {industry}"
+        
     if keywords:
         search_query += " " + " OR ".join(keywords)
 

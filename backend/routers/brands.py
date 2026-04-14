@@ -6,6 +6,7 @@ from database import get_db
 from models import User, Brand
 from schemas import BrandCreate, BrandRead
 from auth import get_current_user
+from scrapers.scraper_manager import run_collection
 
 router = APIRouter(prefix="/brands", tags=["brands"])
 
@@ -82,3 +83,19 @@ def update_brand(
     db.commit()
     db.refresh(brand)
     return brand
+
+@router.post("/{brand_id}/collect")
+def collect_brand_data(
+    brand_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    brand = db.query(Brand).filter(Brand.id == brand_id, Brand.user_id == current_user.id).first()
+    if not brand:
+        raise HTTPException(status_code=404, detail="Brand not found")
+        
+    success = run_collection(brand_id, db)
+    if not success:
+        raise HTTPException(status_code=500, detail="Failed to run data collection.")
+        
+    return {"message": f"Data collection for {brand.name} completed successfully."}

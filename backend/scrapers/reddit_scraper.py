@@ -2,12 +2,15 @@ import requests
 import time
 import urllib.parse
 
-def scrape_reddit(brand_name, keywords):
+def scrape_reddit(brand_name, keywords, industry=None):
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AuraBot/1.0"
     }
 
     search_query = brand_name
+    if industry and industry.lower() != 'other':
+        search_query += f" {industry}"
+        
     if keywords:
         search_query += " " + " OR ".join(keywords)
 

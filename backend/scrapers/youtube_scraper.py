@@ -1,14 +1,17 @@
 import requests
 import os
 
-def scrape_youtube(brand_name, keywords):
+def scrape_youtube(brand_name, keywords, industry=None):
     api_key = os.getenv("YOUTUBE_API_KEY")
     if not api_key:
         print("Missing YOUTUBE_API_KEY")
         return []
 
-    # Build search query dynamically
+    # Build search query dynamically with disambiguation
     search_query = brand_name
+    if industry and industry.lower() != 'other':
+        search_query += f" {industry}"
+        
     if keywords:
         search_query += " " + " OR ".join(keywords)
 

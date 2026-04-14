@@ -9,8 +9,11 @@ def clean_text(text):
     text = re.sub(r"[^a-zA-Z0-9\s]", "", text)
     return text.strip()
 
-def scrape_rss(brand_name, keywords):
+def scrape_rss(brand_name, keywords, industry=None):
     search_query = brand_name
+    if industry and industry.lower() != 'other':
+        search_query += f" {industry}"
+        
     if keywords:
         search_query += " " + " OR ".join(keywords)
 

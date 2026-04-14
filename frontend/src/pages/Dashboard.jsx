@@ -1,57 +1,91 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import Sidebar from '../components/Sidebar';
 import MetricCard from '../components/MetricCard';
 import '../styles/dashboard.css';
 
+const API_BASE_URL = 'http://127.0.0.1:8000';
+
 function Dashboard() {
-  const [selectedBrand, setSelectedBrand] = useState('Nike');
+  const [selectedBrand, setSelectedBrand] = useState('Loading Data...');
+  const [activeBrandId, setActiveBrandId] = useState(null);
   const [dateRange, setDateRange] = useState('7d');
 
-  // Mock data for charts
-  const sentimentData = [
-    { date: 'Mon', positive: 65, neutral: 28, negative: 7 },
-    { date: 'Tue', positive: 72, neutral: 22, negative: 6 },
-    { date: 'Wed', positive: 68, neutral: 25, negative: 7 },
-    { date: 'Thu', positive: 75, neutral: 20, negative: 5 },
-    { date: 'Fri', positive: 78, neutral: 18, negative: 4 },
-    { date: 'Sat', positive: 82, neutral: 15, negative: 3 },
-    { date: 'Sun', positive: 80, neutral: 16, negative: 4 },
-  ];
+  // Dynamic Hooks for API
+  const [sentimentData, setSentimentData] = useState([]);
+  const [emotionData, setEmotionData] = useState([]);
+  const [recentAlerts, setRecentAlerts] = useState([]);
+  const [metrics, setMetrics] = useState({ totalReviews: 0, alertCount: 0, positiveSentiment: "0%", negativeSentiment: "0%" });
 
-  const emotionData = [
-    { name: 'Happy', value: 35, fill: '#22c55e' },
-    { name: 'Neutral', value: 28, fill: '#6b7280' },
-    { name: 'Angry', value: 18, fill: '#ef4444' },
-    { name: 'Sad', value: 12, fill: '#3b82f6' },
-    { name: 'Surprised', value: 7, fill: '#f59e0b' },
-  ];
+  useEffect(() => {
+    const token = localStorage.getItem('auth_token');
+    if (!token) return;
 
-  const recentAlerts = [
-    {
-      id: 1,
-      title: 'Negative spike detected',
-      type: 'negative',
-      time: '2 hours ago',
-      badge: 'High'
-    },
-    {
-      id: 2,
-      title: 'Aspect "quality" trending up',
-      type: 'positive',
-      time: '4 hours ago',
-      badge: 'Medium'
-    },
-    {
-      id: 3,
-      title: 'Competitor mention surge',
-      type: 'neutral',
-      time: '6 hours ago',
-      badge: 'Medium'
-    },
-  ];
+    fetch(`${API_BASE_URL}/brands/me`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    })
+    .then(res => res.json())
+    .then(data => {
+      setSelectedBrand(data.name || 'Your Brand');
+      setActiveBrandId(data.id);
+    })
+    .catch(err => console.error("Error fetching primary brand configuration:", err));
+  }, []);
 
-  const brands = ['Nike', 'Adidas', 'Puma', 'Apple', 'Samsung'];
+  useEffect(() => {
+    const token = localStorage.getItem('auth_token');
+    if (!activeBrandId || !token) return;
+
+    // Load trailing AI calculation metrics
+    fetch(`${API_BASE_URL}/brands/${activeBrandId}/dashboard_metrics`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    })
+    .then(res => res.json())
+    .then(data => {
+      setSentimentData(data.sentimentData || []);
+      
+      // Keep Recharts strict color mapping on dynamic fill values
+      const colorMap = { 'Happy': '#22c55e', 'Angry': '#ef4444', 'Sad': '#3b82f6', 'Fear': '#a855f7', 'Surprise': '#f59e0b' };
+      if (data.emotionData) {
+        setEmotionData(data.emotionData.map(e => ({...e, fill: colorMap[e.name] || e.fill})));
+      }
+      
+      const total = data.totalReviews || 0;
+      let pos = 0, neg = 0;
+      if (data.sentimentData && data.sentimentData.length > 0) {
+        const latest = data.sentimentData[data.sentimentData.length - 1];
+        const dayTot = (latest.positive || 0) + (latest.neutral || 0) + (latest.negative || 0);
+        if (dayTot > 0) {
+           pos = Math.round(((latest.positive || 0) / dayTot) * 100);
+           neg = Math.round(((latest.negative || 0) / dayTot) * 100);
+        }
+      }
+      setMetrics({
+        totalReviews: total,
+        alertCount: data.alertCount || 0,
+        positiveSentiment: `${pos}%`,
+        negativeSentiment: `${neg}%`
+      });
+    }).catch(err => console.error("Metric aggregation failed:", err));
+    
+    // Load top latest alerts logic
+    fetch(`${API_BASE_URL}/brands/${activeBrandId}/alerts`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (Array.isArray(data)) {
+        setRecentAlerts(data.map(d => ({
+          id: d.id,
+          title: d.title,
+          type: 'negative',
+          time: d.date,
+          badge: d.severity
+        })).slice(0, 3));
+      }
+    }).catch(err => console.error(err));
+    
+  }, [activeBrandId]);
 
   return (
     <div className="dashboard-layout">
@@ -72,11 +106,9 @@ function Dashboard() {
               value={selectedBrand}
               onChange={(e) => setSelectedBrand(e.target.value)}
             >
-              {brands.map((brand) => (
-                <option key={brand} value={brand}>
-                  {brand}
+                <option value={selectedBrand}>
+                  {selectedBrand}
                 </option>
-              ))}
             </select>
 
             {/* Date Range Picker */}
@@ -100,29 +132,29 @@ function Dashboard() {
           <div className="metrics-grid">
             <MetricCard
               title="Total Reviews"
-              value="12,483"
-              change={8}
+              value={metrics.totalReviews.toString()}
+              change={0}
               icon="📝"
               color="blue"
             />
             <MetricCard
               title="Positive Sentiment"
-              value="64%"
-              change={12}
+              value={metrics.positiveSentiment}
+              change={0}
               icon="😊"
               color="green"
             />
             <MetricCard
               title="Negative Sentiment"
-              value="21%"
-              change={-5}
+              value={metrics.negativeSentiment}
+              change={0}
               icon="😠"
               color="red"
             />
             <MetricCard
               title="Active Alerts"
-              value="3"
-              change={2}
+              value={metrics.alertCount.toString()}
+              change={0}
               icon="🚨"
               color="orange"
             />

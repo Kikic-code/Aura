@@ -1,50 +1,57 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import Sidebar from '../components/Sidebar';
 import '../styles/aspects.css';
 
+const API_BASE_URL = 'http://127.0.0.1:8000';
+
 function Aspects() {
-  const [selectedAspect, setSelectedAspect] = useState('Camera');
+  const [selectedAspect, setSelectedAspect] = useState('Loading...');
+  const [activeBrandId, setActiveBrandId] = useState(null);
 
-  const aspects = ['Price', 'Quality', 'Camera', 'Battery', 'Service', 'Design'];
-  const brands = ['Apple', 'Samsung', 'OnePlus'];
+  const [heatmapData, setHeatmapData] = useState({});
+  const [aspects, setAspects] = useState([]);
+  const [brands, setBrands] = useState([]);
+  const [aspectDistribution, setAspectDistribution] = useState([]);
+  const [allReviews, setAllReviews] = useState([]);
 
-  // Mock Heatmap Data
-  const heatmapData = {
-    Apple: { Price: -0.5, Quality: 0.8, Camera: 0.9, Battery: 0.2, Service: 0.7, Design: 0.9 },
-    Samsung: { Price: -0.2, Quality: 0.7, Camera: 0.8, Battery: 0.6, Service: 0.5, Design: 0.7 },
-    OnePlus: { Price: 0.6, Quality: 0.5, Camera: 0.4, Battery: 0.8, Service: 0.4, Design: 0.5 },
-  };
+  useEffect(() => {
+    const token = localStorage.getItem('auth_token');
+    if (!token) return;
 
-  // Function to convert score [-1, 1] to a color
-  const getScoreColor = (score) => {
-    if (score >= 0.7) return '#166534'; // dark green
-    if (score >= 0.3) return '#22c55e'; // light green
-    if (score > -0.3 && score < 0.3) return '#ca8a04'; // yellow
-    if (score <= -0.7) return '#991b1b'; // dark red
-    return '#ef4444'; // light red
-  };
+    fetch(`${API_BASE_URL}/brands/me`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    })
+    .then(res => res.json())
+    .then(data => {
+      setActiveBrandId(data.id);
+    })
+    .catch(err => console.error(err));
+  }, []);
 
-  // Mock Bar Chart Data
-  const aspectDistribution = [
-    { aspect: 'Price', positive: 45, neutral: 20, negative: 65 },
-    { aspect: 'Quality', positive: 85, neutral: 30, negative: 15 },
-    { aspect: 'Camera', positive: 90, neutral: 15, negative: 10 },
-    { aspect: 'Battery', positive: 60, neutral: 25, negative: 40 },
-    { aspect: 'Service', positive: 50, neutral: 40, negative: 30 },
-    { aspect: 'Design', positive: 80, neutral: 20, negative: 5 },
-  ];
+  useEffect(() => {
+    const token = localStorage.getItem('auth_token');
+    if (!activeBrandId || !token) return;
 
-  // Mock Reviews
-  const allReviews = [
-    { id: 1, text: "The camera is incredible, especially in low light conditions.", aspect: "Camera" },
-    { id: 2, text: "Battery drains too fast when using 5G.", aspect: "Battery" },
-    { id: 3, text: "A bit too expensive for my taste, the price is not justified.", aspect: "Price" },
-    { id: 4, text: "Great design and build quality. Feels premium.", aspect: "Quality" },
-    { id: 5, text: "Customer service was unhelpful when I tried to return it.", aspect: "Service" },
-    { id: 6, text: "Love the sleek design, it fits perfectly in my hand.", aspect: "Design" },
-    { id: 7, text: "Camera lenses stick out too much, causing it to wobble on the table.", aspect: "Camera" }
-  ];
+    fetch(`${API_BASE_URL}/brands/${activeBrandId}/aspects`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    })
+    .then(res => res.json())
+    .then(data => {
+      const hData = data.heatmapData || {};
+      setHeatmapData(hData);
+      
+      const parsedBrands = Object.keys(hData);
+      setBrands(parsedBrands);
+      
+      const parsedAspects = new Set();
+      Object.values(hData).forEach(bDict => Object.keys(bDict).forEach(a => parsedAspects.add(a)));
+      const arr = Array.from(parsedAspects);
+      setAspects(arr);
+      if(arr.length > 0) setSelectedAspect(arr[0]);
+    })
+    .catch(err => console.error(err));
+  }, [activeBrandId]);
 
   const filteredReviews = allReviews.filter(r => r.aspect === selectedAspect);
 
@@ -55,6 +62,15 @@ function Aspects() {
       part.toLowerCase() === highlight.toLowerCase() ? 
         <mark key={index} className="highlight-mark">{part}</mark> : part
     );
+  };
+  
+  // Function to convert score [-1, 1] to a color
+  const getScoreColor = (score) => {
+    if (score >= 0.7) return '#166534'; // dark green
+    if (score >= 0.3) return '#22c55e'; // light green
+    if (score > -0.3 && score < 0.3) return '#ca8a04'; // yellow
+    if (score <= -0.7) return '#991b1b'; // dark red
+    return '#ef4444'; // light red
   };
 
   return (

@@ -10,26 +10,33 @@ def analyze_emotion(text: str) -> dict:
         return default_resp
 
     client = InferenceClient(token=hf_key)
+    max_retries = 3
 
-    try:
-        response = client.zero_shot_classification(
-            text=text[:512],
-            candidate_labels=["happy", "angry", "sad", "fear", "surprise"], 
-            model="facebook/bart-large-mnli"
-        )
-        
-        if not response:
-            return default_resp
+    for attempt in range(max_retries):
+        try:
+            response = client.zero_shot_classification(
+                text=text[:512],
+                candidate_labels=["happy", "angry", "sad", "fear", "surprise"], 
+                model="facebook/bart-large-mnli"
+            )
             
-        result = default_resp.copy()
-        
-        for item in response:
-            lbl = item.label.lower()
-            if lbl in result:
-                result[lbl] = float(item.score)
+            if not response:
+                return default_resp
                 
-        return result
-        
-    except Exception as e:
-        print(f"Emotion API Error: {e}")
-        return default_resp
+            result = default_resp.copy()
+            
+            for item in response:
+                lbl = item.label.lower()
+                if lbl in result:
+                    result[lbl] = float(item.score)
+                    
+            return result
+            
+        except Exception as e:
+            if attempt < max_retries - 1:
+                import time
+                print(f"Emotion API Error, retrying {attempt+1}/{max_retries}...")
+                time.sleep(2 ** attempt)
+            else:
+                print(f"Emotion API Error: {e}")
+                return default_resp

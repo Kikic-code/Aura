@@ -1,42 +1,58 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { AreaChart, Area, PieChart, Pie, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid, Legend } from 'recharts';
 import Sidebar from '../components/Sidebar';
 import '../styles/sentiment.css';
 
+const API_BASE_URL = 'http://127.0.0.1:8000';
+
 function Sentiment() {
-  const [selectedBrand, setSelectedBrand] = useState('All Brands');
+  const [selectedBrand, setSelectedBrand] = useState('Loading...');
+  const [activeBrandId, setActiveBrandId] = useState(null);
   const [dateRange, setDateRange] = useState('30d');
   const [sourceFilter, setSourceFilter] = useState('All');
   const [selectedReview, setSelectedReview] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Mock Data
-  const sentimentDistribution = [
-    { name: 'Positive', value: 65, color: '#22c55e' },
-    { name: 'Neutral', value: 20, color: '#9ca3af' },
-    { name: 'Negative', value: 15, color: '#ef4444' }
-  ];
+  // Dynamic Hooks for API
+  const [sentimentDistribution, setSentimentDistribution] = useState([]);
+  const [polarityData, setPolarityData] = useState([]);
+  const [allReviews, setAllReviews] = useState([]);
+  const [sources, setSources] = useState(['All']);
 
-  const polarityData = [
-    { date: 'Oct 01', score: 0.2 },
-    { date: 'Oct 05', score: 0.4 },
-    { date: 'Oct 10', score: 0.1 },
-    { date: 'Oct 15', score: -0.3 },
-    { date: 'Oct 20', score: 0.5 },
-    { date: 'Oct 25', score: 0.6 },
-    { date: 'Oct 30', score: 0.3 }
-  ];
+  useEffect(() => {
+    const token = localStorage.getItem('auth_token');
+    if (!token) return;
 
-  const allReviews = [
-    { id: 1, source: 'YouTube', date: '2023-10-30', text: 'The camera quality is absolutely amazing on this new model.', sentiment: 'positive', confidence: 95 },
-    { id: 2, source: 'Reddit', date: '2023-10-29', text: 'Battery life is subpar compared to the previous generation.', sentiment: 'negative', confidence: 88 },
-    { id: 3, source: 'News', date: '2023-10-28', text: 'Company announces new lineup for the holiday season.', sentiment: 'neutral', confidence: 92 },
-    { id: 4, source: 'YouTube', date: '2023-10-28', text: 'Display is vibrant, but the software feels a bit sluggish sometimes. Mostly good though.', sentiment: 'positive', confidence: 75 },
-    { id: 5, source: 'Reddit', date: '2023-10-27', text: 'Overpriced for what it offers. I regret buying this.', sentiment: 'negative', confidence: 98 },
-  ];
+    fetch(`${API_BASE_URL}/brands/me`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    })
+    .then(res => res.json())
+    .then(data => {
+      setSelectedBrand(data.name || 'Your Brand');
+      setActiveBrandId(data.id);
+    })
+    .catch(err => console.error(err));
+  }, []);
 
-  const brands = ['All Brands', 'Nike', 'Adidas', 'Puma', 'Apple', 'Samsung'];
-  const sources = ['All', 'YouTube', 'Reddit', 'News'];
+  useEffect(() => {
+    const token = localStorage.getItem('auth_token');
+    if (!activeBrandId || !token) return;
+
+    fetch(`${API_BASE_URL}/brands/${activeBrandId}/sentiment`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    })
+    .then(res => res.json())
+    .then(data => {
+      setSentimentDistribution(data.sentimentDistribution || []);
+      setPolarityData(data.polarityData || []);
+      setAllReviews(data.reviews || []);
+      
+      const uniqueObj = {'All': true};
+      (data.reviews || []).forEach(r => uniqueObj[r.source] = true);
+      setSources(Object.keys(uniqueObj));
+    })
+    .catch(err => console.error(err));
+  }, [activeBrandId]);
 
   // Filtering
   const filteredReviews = allReviews.filter(review => {
@@ -70,9 +86,7 @@ function Sentiment() {
                 value={selectedBrand}
                 onChange={(e) => setSelectedBrand(e.target.value)}
               >
-                {brands.map((brand) => (
-                  <option key={brand} value={brand}>{brand}</option>
-                ))}
+                  <option value={selectedBrand}>{selectedBrand}</option>
               </select>
 
               <div className="date-range">

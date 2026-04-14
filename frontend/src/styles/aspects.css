@@ -1,0 +1,113 @@
+.aspects-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-6);
+  height: 100vh;
+  overflow-y: auto;
+}
+
+.aspect-card {
+  background: var(--color-navy);
+  border-radius: var(--radius-md);
+  padding: var(--space-6);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.aspect-card h3 {
+  font-size: var(--font-size-lg);
+  font-weight: 500;
+  margin-bottom: var(--space-4);
+  color: var(--color-white);
+}
+
+/* Heatmap */
+.heatmap-card {
+  overflow-x: auto;
+}
+
+.heatmap-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 4px;
+}
+
+.heatmap-table th {
+  color: var(--color-muted);
+  font-weight: 500;
+  padding: 12px;
+  text-align: center;
+  font-size: var(--font-size-sm);
+}
+
+.heatmap-table th:first-child {
+  text-align: left;
+}
+
+.brand-name {
+  font-weight: 500;
+  padding-right: var(--space-4);
+  color: var(--color-white);
+}
+
+.heatmap-cell {
+  text-align: center;
+  padding: 16px;
+  border-radius: var(--radius-sm);
+  color: #fff;
+  font-weight: 600;
+  font-size: var(--font-size-sm);
+  transition: transform 0.2s;
+  cursor: default;
+}
+
+.heatmap-cell:hover {
+  transform: scale(1.05);
+}
+
+/* Bar Chart */
+.chart-subtitle {
+  color: var(--color-muted);
+  font-size: var(--font-size-sm);
+  margin-bottom: var(--space-6);
+  margin-top: -10px;
+}
+
+/* Filtered Reviews */
+.selected-aspect-header h3 span {
+  color: var(--color-primary);
+  background: rgba(79, 70, 229, 0.1);
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  margin-left: 8px;
+}
+
+.reviews-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.review-snippet {
+  background: var(--color-dark-navy);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  padding: var(--space-4);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-base);
+  line-height: 1.6;
+}
+
+.highlight-mark {
+  background-color: rgba(79, 70, 229, 0.3);
+  color: var(--color-white);
+  padding: 0 4px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+.no-reviews {
+  color: var(--color-muted);
+  text-align: center;
+  padding: var(--space-6);
+}

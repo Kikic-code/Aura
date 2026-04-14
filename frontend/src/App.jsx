@@ -2,6 +2,10 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Profile from './pages/Profile';
+import Sentiment from './pages/Sentiment';
+import Aspects from './pages/Aspects';
+import Alerts from './pages/Alerts';
+import Compare from './pages/Compare';
 import ProtectedRoute from './components/ProtectedRoute';
 import './styles/theme.css';
 
@@ -23,6 +27,38 @@ function App() {
           element={
             <ProtectedRoute>
               <Profile />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/sentiment"
+          element={
+            <ProtectedRoute>
+              <Sentiment />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/aspects"
+          element={
+            <ProtectedRoute>
+              <Aspects />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/alerts"
+          element={
+            <ProtectedRoute>
+              <Alerts />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/compare"
+          element={
+            <ProtectedRoute>
+              <Compare />
             </ProtectedRoute>
           }
         />

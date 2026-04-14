@@ -3,6 +3,7 @@ from scrapers.youtube_scraper import scrape_youtube
 from scrapers.reddit_scraper import scrape_reddit
 from scrapers.news_scraper import scrape_news
 from scrapers.rss_scraper import scrape_rss
+from nlp.nlp_pipeline import process_reviews_for_brand
 from models import Brand, RawReview
 from dateutil import parser as date_parser
 from datetime import datetime, timezone
@@ -68,4 +69,9 @@ def run_collection(brand_id: int, db: Session):
 
     db.commit()
     print("Database sync completed.")
+    
+    # Trigger the Deep Learning pipeline instantly on the new data
+    print("Handing off to NLP Orchestrator...")
+    process_reviews_for_brand(brand.id, db)
+    
     return True

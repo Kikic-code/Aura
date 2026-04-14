@@ -1,5 +1,9 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from dotenv import load_dotenv
+
+# Force load environment variables from .env into os.getenv
+load_dotenv()
 
 from database import Base, engine
 from routers import auth, brands

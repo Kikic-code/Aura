@@ -176,6 +176,11 @@
   background: rgba(255, 255, 255, 0.1);
 }
 
+.page-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .page-info {
   color: var(--color-muted);
   font-size: var(--font-size-sm);

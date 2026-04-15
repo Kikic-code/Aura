@@ -11,6 +11,7 @@ function Alerts() {
   
   const [alerts, setAlerts] = useState([]);
   const [selectedAlert, setSelectedAlert] = useState(null);
+  const [isUpdatingAlert, setIsUpdatingAlert] = useState(false);
 
   useEffect(() => {
     const token = localStorage.getItem('auth_token');
@@ -46,13 +47,34 @@ function Alerts() {
     return true;
   });
 
-  const handleResolve = (id) => {
-    const updatedAlerts = alerts.map(a => 
-      a.id === id ? { ...a, resolved: !a.resolved } : a
-    );
-    setAlerts(updatedAlerts);
-    if(selectedAlert.id === id) {
-      setSelectedAlert({ ...selectedAlert, resolved: !selectedAlert.resolved });
+  const handleResolve = async (id) => {
+    const token = localStorage.getItem('auth_token');
+    if (!token || !activeBrandId || !selectedAlert) return;
+
+    const nextResolvedState = !selectedAlert.resolved;
+    setIsUpdatingAlert(true);
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/brands/${activeBrandId}/alerts/${id}?resolved=${nextResolvedState}`,
+        {
+          method: 'PATCH',
+          headers: { 'Authorization': `Bearer ${token}` }
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error('Failed to update alert status');
+      }
+
+      const updatedAlerts = alerts.map((a) =>
+        a.id === id ? { ...a, resolved: nextResolvedState } : a
+      );
+      setAlerts(updatedAlerts);
+      setSelectedAlert((prev) => (prev && prev.id === id ? { ...prev, resolved: nextResolvedState } : prev));
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setIsUpdatingAlert(false);
     }
   };
 
@@ -155,8 +177,13 @@ function Alerts() {
                   <button 
                     className={`resolve-btn ${selectedAlert.resolved ? 'is-resolved' : ''}`}
                     onClick={() => handleResolve(selectedAlert.id)}
+                    disabled={isUpdatingAlert}
                   >
-                    {selectedAlert.resolved ? 'Mark as Unresolved' : 'Mark as Resolved ✓'}
+                    {isUpdatingAlert
+                      ? 'Updating...'
+                      : selectedAlert.resolved
+                        ? 'Mark as Unresolved'
+                        : 'Mark as Resolved ✓'}
                   </button>
                 </div>
               </div>

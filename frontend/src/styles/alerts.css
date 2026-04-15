@@ -247,3 +247,8 @@
   background: rgba(255,255,255,0.05);
   color: var(--color-white);
 }
+
+.resolve-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

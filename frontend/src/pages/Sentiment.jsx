@@ -8,10 +8,11 @@ const API_BASE_URL = 'http://127.0.0.1:8000';
 function Sentiment() {
   const [selectedBrand, setSelectedBrand] = useState('Loading...');
   const [activeBrandId, setActiveBrandId] = useState(null);
-  const [dateRange, setDateRange] = useState('30d');
   const [sourceFilter, setSourceFilter] = useState('All');
   const [selectedReview, setSelectedReview] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pagination, setPagination] = useState({ page: 1, pageSize: 10, totalItems: 0, totalPages: 1 });
 
   // Dynamic Hooks for API
   const [sentimentDistribution, setSentimentDistribution] = useState([]);
@@ -38,21 +39,34 @@ function Sentiment() {
     const token = localStorage.getItem('auth_token');
     if (!activeBrandId || !token) return;
 
-    fetch(`${API_BASE_URL}/brands/${activeBrandId}/sentiment`, {
+    const sourceParam = encodeURIComponent(sourceFilter || 'All');
+    fetch(
+      `${API_BASE_URL}/brands/${activeBrandId}/sentiment?source=${sourceParam}&page=${currentPage}&page_size=10`,
+      {
       headers: { 'Authorization': `Bearer ${token}` }
-    })
+      }
+    )
     .then(res => res.json())
     .then(data => {
       setSentimentDistribution(data.sentimentDistribution || []);
       setPolarityData(data.polarityData || []);
       setAllReviews(data.reviews || []);
-      
-      const uniqueObj = {'All': true};
-      (data.reviews || []).forEach(r => uniqueObj[r.source] = true);
-      setSources(Object.keys(uniqueObj));
+      setPagination(data.pagination || { page: 1, pageSize: 10, totalItems: 0, totalPages: 1 });
+
+      if (Array.isArray(data.sources) && data.sources.length > 0) {
+        setSources(data.sources);
+      } else {
+        const uniqueObj = { 'All': true };
+        (data.reviews || []).forEach(r => uniqueObj[r.source] = true);
+        setSources(Object.keys(uniqueObj));
+      }
     })
     .catch(err => console.error(err));
-  }, [activeBrandId]);
+  }, [activeBrandId, sourceFilter, currentPage]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [sourceFilter]);
 
   // Filtering
   const filteredReviews = allReviews.filter(review => {
@@ -88,18 +102,6 @@ function Sentiment() {
               >
                   <option value={selectedBrand}>{selectedBrand}</option>
               </select>
-
-              <div className="date-range">
-                {['7d', '30d', '90d'].map((range) => (
-                  <button
-                    key={range}
-                    className={`range-btn ${dateRange === range ? 'active' : ''}`}
-                    onClick={() => setDateRange(range)}
-                  >
-                    {range}
-                  </button>
-                ))}
-              </div>
           </div>
         </div>
 
@@ -197,9 +199,23 @@ function Sentiment() {
             
             {/* Pagination Mock */}
             <div className="pagination">
-              <button className="page-btn">Previous</button>
-              <span className="page-info">Page 1 of 5</span>
-              <button className="page-btn">Next</button>
+              <button
+                className="page-btn"
+                disabled={pagination.page <= 1}
+                onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+              >
+                Previous
+              </button>
+              <span className="page-info">
+                Page {pagination.page} of {pagination.totalPages} ({pagination.totalItems} reviews)
+              </span>
+              <button
+                className="page-btn"
+                disabled={pagination.page >= pagination.totalPages}
+                onClick={() => setCurrentPage((prev) => Math.min(pagination.totalPages, prev + 1))}
+              >
+                Next
+              </button>
             </div>
           </div>
         </div>

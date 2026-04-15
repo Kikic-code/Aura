@@ -5,6 +5,7 @@ import '../styles/sidebar.css';
 function Sidebar() {
   const navigate = useNavigate();
   const [user] = useState(JSON.parse(localStorage.getItem('user') || '{}'));
+  const userInitial = (user?.name || 'U').trim().charAt(0).toUpperCase();
 
   const handleLogout = () => {
     localStorage.removeItem('auth_token');
@@ -46,7 +47,11 @@ function Sidebar() {
       {/* User Profile */}
       <div className="sidebar-user">
         <button className="profile-btn" onClick={() => navigate('/profile')} title="View Profile">
-          <img src={user.picture} alt={user.name} className="user-avatar" />
+          {user?.picture ? (
+            <img src={user.picture} alt={user.name || 'User'} className="user-avatar" />
+          ) : (
+            <span className="avatar-fallback">{userInitial}</span>
+          )}
         </button>
         <div className="user-info" onClick={() => navigate('/profile')} style={{ cursor: 'pointer' }}>
           <p className="user-name">{user.name || 'User'}</p>

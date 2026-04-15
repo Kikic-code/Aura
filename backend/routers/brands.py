@@ -1,6 +1,8 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
+from sqlalchemy import func, cast, Date
 from typing import List
+from datetime import datetime, timedelta
 
 from database import get_db
 from models import User, Brand, RawReview, SentimentResult, EmotionResult, AspectResult, Alert, AiSuggestion
@@ -49,6 +51,275 @@ def get_my_brand(
     if not brand:
         raise HTTPException(status_code=404, detail="Brand not found")
     return brand
+
+def build_compare_metrics(db: Session, brand_id: int):
+    review_date_expr = cast(func.coalesce(RawReview.published_date, RawReview.scraped_at), Date)
+
+    total_reviews = db.query(RawReview).filter(RawReview.brand_id == brand_id).count()
+
+    avg_sentiment_score = db.query(func.avg(SentimentResult.score)).filter(
+        SentimentResult.brand_id == brand_id
+    ).scalar() or 0
+    sentiment_score_100 = round(((avg_sentiment_score + 1) / 2) * 100)
+
+    emotions = db.query(
+        func.avg(EmotionResult.happy).label("happy"),
+        func.avg(EmotionResult.angry).label("angry"),
+        func.avg(EmotionResult.sad).label("sad"),
+        func.avg(EmotionResult.fear).label("fear"),
+        func.avg(EmotionResult.surprise).label("surprise")
+    ).filter(EmotionResult.brand_id == brand_id).first()
+
+    emotion_map = {
+        "Happy": (emotions.happy if emotions and emotions.happy is not None else 0),
+        "Angry": (emotions.angry if emotions and emotions.angry is not None else 0),
+        "Sad": (emotions.sad if emotions and emotions.sad is not None else 0),
+        "Fear": (emotions.fear if emotions and emotions.fear is not None else 0),
+        "Surprise": (emotions.surprise if emotions and emotions.surprise is not None else 0)
+    }
+    top_emotion = max(emotion_map, key=emotion_map.get) if any(emotion_map.values()) else "N/A"
+
+    aspect_avg_rows = db.query(
+        AspectResult.aspect,
+        func.avg(AspectResult.sentiment_score).label("avg_score")
+    ).filter(
+        AspectResult.brand_id == brand_id
+    ).group_by(AspectResult.aspect).all()
+    aspect_avg_dict = {row[0].capitalize(): round(row[1], 3) for row in aspect_avg_rows if row[0]}
+
+    top_aspect = "N/A"
+    if aspect_avg_dict:
+        top_aspect = max(aspect_avg_dict, key=aspect_avg_dict.get)
+
+    timeline_rows = db.query(
+        review_date_expr.label("d"),
+        func.avg(SentimentResult.score).label("avg_score")
+    ).join(
+        SentimentResult, SentimentResult.review_id == RawReview.id
+    ).filter(
+        RawReview.brand_id == brand_id
+    ).group_by("d").order_by("d").limit(15).all()
+    timeline = [{"date": row[0].strftime("%b %d"), "score": round(((row[1] + 1) / 2) * 100, 2)} for row in timeline_rows if row[0]]
+
+    return {
+        "summary": {
+            "score": sentiment_score_100,
+            "reviews": total_reviews,
+            "emotion": top_emotion,
+            "topAspect": top_aspect
+        },
+        "aspectAvg": aspect_avg_dict,
+        "timeline": timeline
+    }
+
+def build_compare_metrics_for_term(db: Session, brand_id: int, term: str):
+    term_value = (term or "").strip()
+    if not term_value:
+        return {
+            "summary": {"score": 0, "reviews": 0, "emotion": "N/A", "topAspect": "N/A"},
+            "aspectAvg": {},
+            "timeline": []
+        }
+
+    mention_filter = RawReview.text.ilike(f"%{term_value}%")
+    review_ids_subquery = db.query(RawReview.id).filter(
+        RawReview.brand_id == brand_id,
+        mention_filter
+    ).subquery()
+
+    review_ids_query = db.query(review_ids_subquery.c.id)
+
+    total_reviews = db.query(RawReview).filter(
+        RawReview.brand_id == brand_id,
+        mention_filter
+    ).count()
+
+    avg_sentiment_score = db.query(func.avg(SentimentResult.score)).filter(
+        SentimentResult.review_id.in_(review_ids_query)
+    ).scalar() or 0
+    sentiment_score_100 = round(((avg_sentiment_score + 1) / 2) * 100)
+
+    emotions = db.query(
+        func.avg(EmotionResult.happy).label("happy"),
+        func.avg(EmotionResult.angry).label("angry"),
+        func.avg(EmotionResult.sad).label("sad"),
+        func.avg(EmotionResult.fear).label("fear"),
+        func.avg(EmotionResult.surprise).label("surprise")
+    ).filter(
+        EmotionResult.review_id.in_(review_ids_query)
+    ).first()
+
+    emotion_map = {
+        "Happy": (emotions.happy if emotions and emotions.happy is not None else 0),
+        "Angry": (emotions.angry if emotions and emotions.angry is not None else 0),
+        "Sad": (emotions.sad if emotions and emotions.sad is not None else 0),
+        "Fear": (emotions.fear if emotions and emotions.fear is not None else 0),
+        "Surprise": (emotions.surprise if emotions and emotions.surprise is not None else 0)
+    }
+    top_emotion = max(emotion_map, key=emotion_map.get) if any(emotion_map.values()) else "N/A"
+
+    aspect_avg_rows = db.query(
+        AspectResult.aspect,
+        func.avg(AspectResult.sentiment_score).label("avg_score")
+    ).filter(
+        AspectResult.review_id.in_(review_ids_query)
+    ).group_by(AspectResult.aspect).all()
+    aspect_avg_dict = {row[0].capitalize(): round(row[1], 3) for row in aspect_avg_rows if row[0]}
+
+    top_aspect = "N/A"
+    if aspect_avg_dict:
+        top_aspect = max(aspect_avg_dict, key=aspect_avg_dict.get)
+
+    timeline_rows = db.query(
+        cast(func.coalesce(RawReview.published_date, RawReview.scraped_at), Date).label("d"),
+        func.avg(SentimentResult.score).label("avg_score")
+    ).join(
+        SentimentResult, SentimentResult.review_id == RawReview.id
+    ).filter(
+        RawReview.brand_id == brand_id,
+        mention_filter
+    ).group_by("d").order_by("d").limit(15).all()
+    timeline = [{"date": row[0].strftime("%b %d"), "score": round(((row[1] + 1) / 2) * 100, 2)} for row in timeline_rows if row[0]]
+
+    return {
+        "summary": {
+            "score": sentiment_score_100,
+            "reviews": total_reviews,
+            "emotion": top_emotion,
+            "topAspect": top_aspect
+        },
+        "aspectAvg": aspect_avg_dict,
+        "timeline": timeline
+    }
+
+@router.get("/compare/metrics")
+def get_compare_metrics(
+    brand_a_id: int = Query(...),
+    brand_b_id: int = Query(...),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    if brand_a_id == brand_b_id:
+        raise HTTPException(status_code=400, detail="Select two different brands for comparison")
+
+    brands = db.query(Brand).filter(
+        Brand.id.in_([brand_a_id, brand_b_id]),
+        Brand.user_id == current_user.id
+    ).all()
+
+    if len(brands) != 2:
+        raise HTTPException(status_code=404, detail="One or both brands not found")
+
+    brand_map = {b.id: b for b in brands}
+    brand_a = brand_map[brand_a_id]
+    brand_b = brand_map[brand_b_id]
+
+    metrics_a = build_compare_metrics(db, brand_a_id)
+    metrics_b = build_compare_metrics(db, brand_b_id)
+
+    common_aspects = sorted(set(metrics_a["aspectAvg"].keys()) | set(metrics_b["aspectAvg"].keys()))
+    if len(common_aspects) > 6:
+        common_aspects = common_aspects[:6]
+
+    radar_data = []
+    for aspect in common_aspects:
+        a_score = metrics_a["aspectAvg"].get(aspect, 0)
+        b_score = metrics_b["aspectAvg"].get(aspect, 0)
+        radar_data.append({
+            "subject": aspect,
+            "A": round(((a_score + 1) / 2) * 100, 2),
+            "B": round(((b_score + 1) / 2) * 100, 2),
+            "fullMark": 100
+        })
+
+    timeline_dict = {}
+    for point in metrics_a["timeline"]:
+        timeline_dict.setdefault(point["date"], {"date": point["date"], "A": None, "B": None})
+        timeline_dict[point["date"]]["A"] = point["score"]
+    for point in metrics_b["timeline"]:
+        timeline_dict.setdefault(point["date"], {"date": point["date"], "A": None, "B": None})
+        timeline_dict[point["date"]]["B"] = point["score"]
+
+    timeline_data = list(timeline_dict.values())[-15:]
+
+    aspect_comparison = []
+    for aspect in common_aspects:
+        a_score = metrics_a["aspectAvg"].get(aspect, 0)
+        b_score = metrics_b["aspectAvg"].get(aspect, 0)
+        aspect_comparison.append({
+            "aspect": aspect,
+            "scoreA": round(((a_score + 1) / 2) * 10, 2),
+            "scoreB": round(((b_score + 1) / 2) * 10, 2)
+        })
+
+    return {
+        "brandA": {"id": brand_a.id, "name": brand_a.name, **metrics_a["summary"]},
+        "brandB": {"id": brand_b.id, "name": brand_b.name, **metrics_b["summary"]},
+        "radarData": radar_data,
+        "timelineData": timeline_data,
+        "aspectComparison": aspect_comparison
+    }
+
+@router.get("/{brand_id}/compare_competitor")
+def compare_with_competitor(
+    brand_id: int,
+    competitor: str = Query(...),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    brand = db.query(Brand).filter(Brand.id == brand_id, Brand.user_id == current_user.id).first()
+    if not brand:
+        raise HTTPException(status_code=404, detail="Brand not found")
+
+    competitor_name = competitor.strip()
+    if not competitor_name:
+        raise HTTPException(status_code=400, detail="Competitor is required")
+
+    metrics_brand = build_compare_metrics_for_term(db, brand_id, brand.name)
+    metrics_competitor = build_compare_metrics_for_term(db, brand_id, competitor_name)
+
+    common_aspects = sorted(set(metrics_brand["aspectAvg"].keys()) | set(metrics_competitor["aspectAvg"].keys()))
+    if len(common_aspects) > 6:
+        common_aspects = common_aspects[:6]
+
+    radar_data = []
+    for aspect in common_aspects:
+        a_score = metrics_brand["aspectAvg"].get(aspect, 0)
+        b_score = metrics_competitor["aspectAvg"].get(aspect, 0)
+        radar_data.append({
+            "subject": aspect,
+            "A": round(((a_score + 1) / 2) * 100, 2),
+            "B": round(((b_score + 1) / 2) * 100, 2),
+            "fullMark": 100
+        })
+
+    timeline_dict = {}
+    for point in metrics_brand["timeline"]:
+        timeline_dict.setdefault(point["date"], {"date": point["date"], "A": None, "B": None})
+        timeline_dict[point["date"]]["A"] = point["score"]
+    for point in metrics_competitor["timeline"]:
+        timeline_dict.setdefault(point["date"], {"date": point["date"], "A": None, "B": None})
+        timeline_dict[point["date"]]["B"] = point["score"]
+
+    timeline_data = list(timeline_dict.values())[-15:]
+
+    aspect_comparison = []
+    for aspect in common_aspects:
+        a_score = metrics_brand["aspectAvg"].get(aspect, 0)
+        b_score = metrics_competitor["aspectAvg"].get(aspect, 0)
+        aspect_comparison.append({
+            "aspect": aspect,
+            "scoreA": round(((a_score + 1) / 2) * 10, 2),
+            "scoreB": round(((b_score + 1) / 2) * 10, 2)
+        })
+
+    return {
+        "brandA": {"id": brand.id, "name": brand.name, **metrics_brand["summary"]},
+        "brandB": {"id": None, "name": competitor_name, **metrics_competitor["summary"]},
+        "radarData": radar_data,
+        "timelineData": timeline_data,
+        "aspectComparison": aspect_comparison
+    }
 
 @router.get("/{brand_id}", response_model=BrandRead)
 def get_brand(
@@ -100,11 +371,48 @@ def collect_brand_data(
         
     return {"message": f"Data collection for {brand.name} completed successfully."}
 
-from sqlalchemy import func, cast, Date
+def format_source_name(source: str) -> str:
+    """Normalize source values for stable frontend filter labels."""
+    if not source:
+        return "Unknown"
+    normalized = source.strip().lower()
+    mapping = {
+        "youtube": "YouTube",
+        "reddit": "Reddit",
+        "news": "News",
+        "rss": "RSS"
+    }
+    return mapping.get(normalized, source.strip().title())
+
+def normalize_source_filter(source: str) -> str:
+    """Map UI source label/query value to canonical DB source."""
+    if not source:
+        return "all"
+    normalized = source.strip().lower()
+    mapping = {
+        "all": "all",
+        "youtube": "youtube",
+        "reddit": "reddit",
+        "news": "news",
+        "rss": "rss"
+    }
+    return mapping.get(normalized, normalized)
+
+def canonical_source_order():
+    return ["YouTube", "Reddit", "News", "RSS"]
+
+def parse_date_range(date_range: str) -> int:
+    """Convert UI date range to day window."""
+    mapping = {"7d": 7, "30d": 30, "90d": 90}
+    return mapping.get((date_range or "").strip().lower(), 30)
+
+def compute_date_cutoff(days: int):
+    return datetime.utcnow().date() - timedelta(days=days - 1)
 
 @router.get("/{brand_id}/dashboard_metrics")
 def get_dashboard_metrics(
     brand_id: int,
+    date_range: str = Query(default="7d"),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
@@ -112,12 +420,22 @@ def get_dashboard_metrics(
     brand = db.query(Brand).filter(Brand.id == brand_id, Brand.user_id == current_user.id).first()
     if not brand: raise HTTPException(404, "Brand not found")
 
-    # Overall Count
-    total_reviews = db.query(RawReview).filter(RawReview.brand_id == brand_id).count()
+    days = parse_date_range(date_range)
+    cutoff_date = compute_date_cutoff(days)
+    review_date_expr = cast(func.coalesce(RawReview.published_date, RawReview.scraped_at), Date)
+
+    # Overall Count (within selected date range)
+    total_reviews = db.query(RawReview).filter(
+        RawReview.brand_id == brand_id,
+        review_date_expr >= cutoff_date
+    ).count()
     alert_count = db.query(Alert).filter(Alert.brand_id == brand_id, Alert.resolved == False).count()
 
     # Sources
-    sources_query = db.query(RawReview.source, func.count(RawReview.id)).filter(RawReview.brand_id == brand_id).group_by(RawReview.source).all()
+    sources_query = db.query(RawReview.source, func.count(RawReview.id)).filter(
+        RawReview.brand_id == brand_id,
+        review_date_expr >= cutoff_date
+    ).group_by(RawReview.source).all()
     topSources = [{"name": s[0], "count": s[1]} for s in sources_query]
 
     # Emotion Averages
@@ -127,7 +445,10 @@ def get_dashboard_metrics(
         func.avg(EmotionResult.sad).label('s'),
         func.avg(EmotionResult.fear).label('f'),
         func.avg(EmotionResult.surprise).label('sur')
-    ).filter(EmotionResult.brand_id == brand_id).first()
+    ).join(RawReview, RawReview.id == EmotionResult.review_id).filter(
+        EmotionResult.brand_id == brand_id,
+        review_date_expr >= cutoff_date
+    ).first()
     
     emotionData = []
     if emotions and emotions.h is not None:
@@ -147,8 +468,10 @@ def get_dashboard_metrics(
         cast(func.coalesce(RawReview.published_date, RawReview.scraped_at), Date).label('d'),
         SentimentResult.label,
         func.count(SentimentResult.id)
-    ).join(SentimentResult, RawReview.id == SentimentResult.review_id).filter(RawReview.brand_id == brand_id)\
-    .group_by('d', SentimentResult.label).all()
+    ).join(SentimentResult, RawReview.id == SentimentResult.review_id).filter(
+        RawReview.brand_id == brand_id,
+        review_date_expr >= cutoff_date
+    ).group_by('d', SentimentResult.label).all()
 
     s_dict = {}
     for row in sentiments_by_date:
@@ -156,8 +479,7 @@ def get_dashboard_metrics(
         if d_str not in s_dict: s_dict[d_str] = {"date": d_str, "positive": 0, "neutral": 0, "negative": 0}
         s_dict[d_str][row[1]] = row[2]
 
-    # Sort dictionary by date string isn't perfect, but limits to recent 7 easily
-    sentimentData = list(s_dict.values())[-7:]
+    sentimentData = list(s_dict.values())
 
     return {
         "totalReviews": total_reviews,
@@ -170,14 +492,61 @@ def get_dashboard_metrics(
 @router.get("/{brand_id}/sentiment")
 def get_sentiment_metrics(
     brand_id: int,
+    source: str = Query(default="all"),
+    date_range: str = Query(default="30d"),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=10, ge=1, le=100),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     brand = db.query(Brand).filter(Brand.id == brand_id, Brand.user_id == current_user.id).first()
     if not brand: raise HTTPException(404)
+    source_filter = normalize_source_filter(source)
+    days = parse_date_range(date_range)
+    cutoff_date = compute_date_cutoff(days)
+    review_date_expr = cast(func.coalesce(RawReview.published_date, RawReview.scraped_at), Date)
+
+    # Always provide a stable source list for UI filter chips.
+    selected_sources = []
+    brand_sources_cfg = brand.data_sources or {}
+    for source_key, enabled in brand_sources_cfg.items():
+        if enabled:
+            selected_sources.append(format_source_name(source_key))
+
+    if not selected_sources:
+        selected_sources = canonical_source_order()
+
+    source_filters = ["All"]
+    for label in canonical_source_order():
+        if label in selected_sources and label not in source_filters:
+            source_filters.append(label)
+
+    # Keep any additional source labels that exist in DB, after canonical options.
+    source_rows = db.query(RawReview.source).filter(RawReview.brand_id == brand.id).distinct().all()
+    for row in source_rows:
+        label = format_source_name(row[0])
+        if label not in source_filters:
+            source_filters.append(label)
+
+    sentiment_results_query = db.query(SentimentResult).join(
+        RawReview, RawReview.id == SentimentResult.review_id
+    ).filter(
+        SentimentResult.brand_id == brand.id,
+        review_date_expr >= cutoff_date
+    )
+    joined_query = db.query(RawReview, SentimentResult).join(SentimentResult).filter(
+        RawReview.brand_id == brand.id,
+        review_date_expr >= cutoff_date
+    )
+
+    if source_filter != "all":
+        sentiment_results_query = sentiment_results_query.filter(func.lower(RawReview.source) == source_filter)
+        joined_query = joined_query.filter(func.lower(RawReview.source) == source_filter)
 
     # Distribution Pie
-    dist_query = db.query(SentimentResult.label, func.count(SentimentResult.id)).filter(SentimentResult.brand_id == brand.id).group_by(SentimentResult.label).all()
+    dist_query = sentiment_results_query.with_entities(
+        SentimentResult.label, func.count(SentimentResult.id)
+    ).group_by(SentimentResult.label).all()
     d_dict = {row[0]: row[1] for row in dist_query}
     tot = sum(d_dict.values())
     sentimentDistribution = []
@@ -189,21 +558,25 @@ def get_sentiment_metrics(
         ]
 
     # Polarity Chart
-    polarity_query = db.query(
+    polarity_query = joined_query.with_entities(
         cast(func.coalesce(RawReview.published_date, RawReview.scraped_at), Date).label('d'),
         func.avg(SentimentResult.score)
-    ).join(SentimentResult, RawReview.id == SentimentResult.review_id).filter(RawReview.brand_id == brand_id)\
-    .group_by('d').order_by('d').limit(15).all()
+    ).group_by('d').order_by('d').limit(15).all()
 
     polarityData = [{"date": row[0].strftime("%b %d") if row[0] else "", "score": round(row[1], 2)} for row in polarity_query]
 
     # Recent Reviews Table
-    table_query = db.query(RawReview, SentimentResult).join(SentimentResult).filter(RawReview.brand_id == brand.id).order_by(RawReview.id.desc()).limit(25).all()
+    total_filtered_reviews = joined_query.count()
+    total_pages = max(1, (total_filtered_reviews + page_size - 1) // page_size)
+    current_page = min(page, total_pages)
+    offset = (current_page - 1) * page_size
+
+    table_query = joined_query.order_by(RawReview.id.desc()).offset(offset).limit(page_size).all()
     reviews = []
     for r, s in table_query:
         reviews.append({
             "id": r.id,
-            "source": r.source,
+            "source": format_source_name(r.source),
             "date": str(r.published_date.date() if r.published_date else r.scraped_at.date()),
             "text": r.text,
             "sentiment": s.label,
@@ -213,7 +586,14 @@ def get_sentiment_metrics(
     return {
         "sentimentDistribution": sentimentDistribution,
         "polarityData": polarityData,
-        "reviews": reviews
+        "reviews": reviews,
+        "sources": source_filters,
+        "pagination": {
+            "page": current_page,
+            "pageSize": page_size,
+            "totalItems": total_filtered_reviews,
+            "totalPages": total_pages
+        }
     }
 
 @router.get("/{brand_id}/aspects")
@@ -273,3 +653,25 @@ def get_brand_alerts(
         })
 
     return results
+
+@router.patch("/{brand_id}/alerts/{alert_id}")
+def update_alert_resolution(
+    brand_id: int,
+    alert_id: int,
+    resolved: bool = Query(...),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    brand = db.query(Brand).filter(Brand.id == brand_id, Brand.user_id == current_user.id).first()
+    if not brand:
+        raise HTTPException(404, "Brand not found")
+
+    alert = db.query(Alert).filter(Alert.id == alert_id, Alert.brand_id == brand_id).first()
+    if not alert:
+        raise HTTPException(404, "Alert not found")
+
+    alert.resolved = resolved
+    alert.resolved_at = datetime.utcnow() if resolved else None
+    db.commit()
+
+    return {"id": alert.id, "resolved": alert.resolved}

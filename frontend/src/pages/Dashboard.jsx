@@ -37,7 +37,7 @@ function Dashboard() {
     if (!activeBrandId || !token) return;
 
     // Load trailing AI calculation metrics
-    fetch(`${API_BASE_URL}/brands/${activeBrandId}/dashboard_metrics`, {
+    fetch(`${API_BASE_URL}/brands/${activeBrandId}/dashboard_metrics?date_range=${encodeURIComponent(dateRange)}`, {
       headers: { 'Authorization': `Bearer ${token}` }
     })
     .then(res => res.json())
@@ -85,7 +85,7 @@ function Dashboard() {
       }
     }).catch(err => console.error(err));
     
-  }, [activeBrandId]);
+  }, [activeBrandId, dateRange]);
 
   return (
     <div className="dashboard-layout">

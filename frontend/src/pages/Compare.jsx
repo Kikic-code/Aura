@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { 
   Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, 
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer 
@@ -6,51 +6,98 @@ import {
 import Sidebar from '../components/Sidebar';
 import '../styles/compare.css';
 
+const API_BASE_URL = 'http://127.0.0.1:8000';
+
 function Compare() {
-  const brands = ['Apple', 'Samsung', 'Nike', 'Adidas', 'Puma', 'OnePlus'];
-  const [brandA, setBrandA] = useState('Apple');
-  const [brandB, setBrandB] = useState('Samsung');
+  const [brand, setBrand] = useState(null);
+  const [competitors, setCompetitors] = useState([]);
+  const [selectedCompetitor, setSelectedCompetitor] = useState('');
+  const [compareData, setCompareData] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
-  // Mock Data
-  const summaryMetrics = {
-    Apple: { score: 85, reviews: '12,400', emotion: 'Happy', topAspect: 'Camera' },
-    Samsung: { score: 82, reviews: '15,200', emotion: 'Happy', topAspect: 'Display' },
-    Nike: { score: 78, reviews: '8,900', emotion: 'Surprise', topAspect: 'Comfort' },
-    Adidas: { score: 75, reviews: '9,100', emotion: 'Happy', topAspect: 'Style' },
-    Puma: { score: 70, reviews: '4,500', emotion: 'Neutral', topAspect: 'Price' },
-    OnePlus: { score: 80, reviews: '6,300', emotion: 'Happy', topAspect: 'Battery' },
-  };
+  useEffect(() => {
+    const token = localStorage.getItem('auth_token');
+    if (!token) return;
 
-  const radarData = [
-    { subject: 'Price', A: 40, B: 70, fullMark: 100 },
-    { subject: 'Quality', A: 90, B: 85, fullMark: 100 },
-    { subject: 'Design', A: 95, B: 80, fullMark: 100 },
-    { subject: 'Service', A: 85, B: 75, fullMark: 100 },
-    { subject: 'Delivery', A: 80, B: 85, fullMark: 100 },
-    { subject: 'Overall', A: 85, B: 82, fullMark: 100 },
-  ];
+    fetch(`${API_BASE_URL}/brands/me`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    })
+      .then(res => res.json())
+      .then(data => {
+        setBrand(data || null);
+        const compList = Array.isArray(data?.competitors) ? data.competitors.filter(Boolean) : [];
+        setCompetitors(compList);
+        if (compList.length > 0) {
+          setSelectedCompetitor(compList[0]);
+        } else {
+          setError('No competitors found. Add competitors in Business Info to enable comparison.');
+        }
+      })
+      .catch((err) => {
+        console.error(err);
+        setError('Failed to load brand profile');
+      });
+  }, []);
 
-  const timelineData = [
-    { date: 'Oct 01', A: 82, B: 80 },
-    { date: 'Oct 05', A: 84, B: 81 },
-    { date: 'Oct 10', A: 85, B: 79 },
-    { date: 'Oct 15', A: 83, B: 82 },
-    { date: 'Oct 20', A: 86, B: 84 },
-    { date: 'Oct 25', A: 88, B: 83 },
-    { date: 'Oct 30', A: 85, B: 82 },
-  ];
+  useEffect(() => {
+    const token = localStorage.getItem('auth_token');
+    if (!token || !brand?.id || !selectedCompetitor) return;
 
-  const aspectComparison = [
-    { aspect: 'Price', scoreA: 4.2, scoreB: 7.5 },
-    { aspect: 'Quality', scoreA: 9.1, scoreB: 8.4 },
-    { aspect: 'Design', scoreA: 9.6, scoreB: 8.0 },
-    { aspect: 'Service', scoreA: 8.7, scoreB: 7.2 },
-    { aspect: 'Delivery', scoreA: 8.1, scoreB: 8.6 },
-  ];
+    setLoading(true);
+    setError('');
+    fetch(`${API_BASE_URL}/brands/${brand.id}/compare_competitor?competitor=${encodeURIComponent(selectedCompetitor)}`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    })
+      .then(async (res) => {
+        if (!res.ok) {
+          const payload = await res.json().catch(() => ({}));
+          throw new Error(payload.detail || 'Failed to load comparison metrics');
+        }
+        return res.json();
+      })
+      .then((data) => setCompareData(data))
+      .catch((err) => {
+        console.error(err);
+        setError(err.message || 'Failed to load comparison metrics');
+      })
+      .finally(() => setLoading(false));
+  }, [brand?.id, selectedCompetitor]);
+
+  const summaryMetrics = useMemo(() => {
+    if (!compareData) {
+      return {
+        A: { score: 0, reviews: 0, emotion: 'N/A', topAspect: 'N/A' },
+        B: { score: 0, reviews: 0, emotion: 'N/A', topAspect: 'N/A' }
+      };
+    }
+    return {
+      A: {
+        score: compareData.brandA.score,
+        reviews: compareData.brandA.reviews.toLocaleString(),
+        emotion: compareData.brandA.emotion,
+        topAspect: compareData.brandA.topAspect
+      },
+      B: {
+        score: compareData.brandB.score,
+        reviews: compareData.brandB.reviews.toLocaleString(),
+        emotion: compareData.brandB.emotion,
+        topAspect: compareData.brandB.topAspect
+      }
+    };
+  }, [compareData]);
+
+  const radarData = compareData?.radarData || [];
+  const timelineData = compareData?.timelineData || [];
+  const aspectComparison = compareData?.aspectComparison || [];
+  const canCompare = !!brand && !!selectedCompetitor && !!compareData && !loading && !error;
+
+  const brandAName = compareData?.brandA?.name || brand?.name || 'Your Brand';
+  const brandBName = compareData?.brandB?.name || selectedCompetitor || 'Competitor';
 
   const renderWinnerCell = (scoreA, scoreB) => {
-     if (scoreA > scoreB) return <span className="winner-arrow brand-a-color">Winner: {brandA}</span>;
-     if (scoreB > scoreA) return <span className="winner-arrow brand-b-color">Winner: {brandB}</span>;
+     if (scoreA > scoreB) return <span className="winner-arrow brand-a-color">Winner: {brandAName}</span>;
+     if (scoreB > scoreA) return <span className="winner-arrow brand-b-color">Winner: {brandBName}</span>;
      return <span className="tie">Tie</span>;
   };
 
@@ -61,69 +108,81 @@ function Compare() {
       <main className="dashboard-main compare-main">
         <div className="dashboard-header">
            <div className="header-left">
-             <h1>Compare Brands</h1>
-             <p>Head-to-head brand sentiment analysis</p>
+             <h1>Compare Against Competitors</h1>
+             <p>Head-to-head sentiment analysis using your saved competitor list</p>
            </div>
            
            <div className="brand-selectors">
              <div className="selector-group">
                 <div className="swatch brand-a-swatch"></div>
-                <select value={brandA} onChange={e => setBrandA(e.target.value)}>
-                  {brands.map(b => <option key={`A-${b}`} value={b} disabled={b === brandB}>{b}</option>)}
+                <select value={brandAName} disabled>
+                  <option value={brandAName}>{brandAName}</option>
                 </select>
              </div>
              <span className="vs-badge">VS</span>
              <div className="selector-group">
                 <div className="swatch brand-b-swatch"></div>
-                <select value={brandB} onChange={e => setBrandB(e.target.value)}>
-                  {brands.map(b => <option key={`B-${b}`} value={b} disabled={b === brandA}>{b}</option>)}
+                <select value={selectedCompetitor} onChange={e => setSelectedCompetitor(e.target.value)}>
+                  {competitors.map((name) => (
+                    <option key={`comp-${name}`} value={name}>
+                      {name}
+                    </option>
+                  ))}
                 </select>
              </div>
            </div>
         </div>
 
+        {loading && <div className="compare-status">Loading comparison...</div>}
+        {error && <div className="compare-status error">{error}</div>}
+        {!loading && !error && competitors.length === 0 && (
+          <div className="compare-status">Add at least one competitor in Business Info to use this page.</div>
+        )}
+
+        {canCompare ? (
+          <>
         {/* Row 1: Summary Metrics */}
         <div className="summary-comparison">
            <div className="brand-summary-card brand-a-card">
-              <h2>{brandA}</h2>
+              <h2>{brandAName}</h2>
               <div className="metric-grid">
                 <div className="metric-box">
                    <label>Sentiment Score</label>
-                   <p className="value">{summaryMetrics[brandA]?.score}</p>
+                   <p className="value">{summaryMetrics.A.score}</p>
                 </div>
                 <div className="metric-box">
                    <label>Total Reviews</label>
-                   <p className="value">{summaryMetrics[brandA]?.reviews}</p>
+                   <p className="value">{summaryMetrics.A.reviews}</p>
                 </div>
                 <div className="metric-box">
                    <label>Top Emotion</label>
-                   <p className="value">{summaryMetrics[brandA]?.emotion}</p>
+                   <p className="value">{summaryMetrics.A.emotion}</p>
                 </div>
                 <div className="metric-box">
                    <label>Top Aspect</label>
-                   <p className="value">{summaryMetrics[brandA]?.topAspect}</p>
+                   <p className="value">{summaryMetrics.A.topAspect}</p>
                 </div>
               </div>
            </div>
 
            <div className="brand-summary-card brand-b-card">
-              <h2>{brandB}</h2>
+              <h2>{brandBName}</h2>
               <div className="metric-grid">
                 <div className="metric-box">
                    <label>Sentiment Score</label>
-                   <p className="value">{summaryMetrics[brandB]?.score}</p>
+                   <p className="value">{summaryMetrics.B.score}</p>
                 </div>
                 <div className="metric-box">
                    <label>Total Reviews</label>
-                   <p className="value">{summaryMetrics[brandB]?.reviews}</p>
+                   <p className="value">{summaryMetrics.B.reviews}</p>
                 </div>
                 <div className="metric-box">
                    <label>Top Emotion</label>
-                   <p className="value">{summaryMetrics[brandB]?.emotion}</p>
+                   <p className="value">{summaryMetrics.B.emotion}</p>
                 </div>
                 <div className="metric-box">
                    <label>Top Aspect</label>
-                   <p className="value">{summaryMetrics[brandB]?.topAspect}</p>
+                   <p className="value">{summaryMetrics.B.topAspect}</p>
                 </div>
               </div>
            </div>
@@ -141,8 +200,8 @@ function Compare() {
                   <PolarRadiusAxis angle={30} domain={[0, 100]} tick={{ fill: 'rgba(255,255,255,0.4)', fontSize: 10 }} />
                   <Tooltip contentStyle={{ background: '#0e1420', border: '1px solid rgba(255,255,255,0.1)' }} />
                   <Legend />
-                  <Radar name={brandA} dataKey="A" stroke="#3b82f6" fill="#3b82f6" fillOpacity={0.4} />
-                  <Radar name={brandB} dataKey="B" stroke="#14b8a6" fill="#14b8a6" fillOpacity={0.4} />
+                  <Radar name={brandAName} dataKey="A" stroke="#3b82f6" fill="#3b82f6" fillOpacity={0.4} />
+                  <Radar name={brandBName} dataKey="B" stroke="#14b8a6" fill="#14b8a6" fillOpacity={0.4} />
                 </RadarChart>
               </ResponsiveContainer>
            </div>
@@ -157,8 +216,8 @@ function Compare() {
                    <YAxis stroke="rgba(255,255,255,0.4)" domain={['dataMin - 5', 'dataMax + 5']} />
                    <Tooltip contentStyle={{ background: '#0e1420', border: '1px solid rgba(255,255,255,0.1)' }} />
                    <Legend />
-                   <Line type="monotone" dataKey="A" name={brandA} stroke="#3b82f6" strokeWidth={3} dot={{ r: 4 }} activeDot={{ r: 6 }} />
-                   <Line type="monotone" dataKey="B" name={brandB} stroke="#14b8a6" strokeWidth={3} dot={{ r: 4 }} activeDot={{ r: 6 }} />
+                   <Line type="monotone" dataKey="A" name={brandAName} stroke="#3b82f6" strokeWidth={3} dot={{ r: 4 }} activeDot={{ r: 6 }} connectNulls />
+                   <Line type="monotone" dataKey="B" name={brandBName} stroke="#14b8a6" strokeWidth={3} dot={{ r: 4 }} activeDot={{ r: 6 }} connectNulls />
                  </LineChart>
               </ResponsiveContainer>
            </div>
@@ -172,8 +231,8 @@ function Compare() {
                <thead>
                  <tr>
                     <th>Aspect</th>
-                    <th>{brandA} Score</th>
-                    <th>{brandB} Score</th>
+                    <th>{brandAName} Score</th>
+                    <th>{brandBName} Score</th>
                     <th>Winner</th>
                  </tr>
                </thead>
@@ -190,6 +249,14 @@ function Compare() {
              </table>
            </div>
         </div>
+          </>
+        ) : (
+          !loading && !error && (
+            <div className="compare-status">
+              Select a competitor to load live comparison.
+            </div>
+          )
+        )}
 
       </main>
     </div>

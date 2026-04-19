@@ -3,14 +3,14 @@ import pandas as pd
 def detect_spikes(sentiment_results: list) -> list:
     """
     Executes the Pandas Volatility Scan (Model 4).
-    Expects format: [{'date': '2023-10-01', 'is_negative': True}, ...]
+    Expects format: [{'date': '2023-10-01', 'label': 'negative'}, ...]
     """
     if not sentiment_results:
         return []
 
     df = pd.DataFrame(sentiment_results)
     
-    if 'date' not in df.columns or 'is_negative' not in df.columns:
+    if 'date' not in df.columns or 'label' not in df.columns:
         return []
 
     # Map datetime strings to pure date partitions
@@ -20,23 +20,37 @@ def detect_spikes(sentiment_results: list) -> list:
     if df.empty:
         return []
     
+    df['label'] = df['label'].astype(str).str.strip().str.lower()
     daily_stats = df.groupby('date').agg(
-        total_reviews=('is_negative', 'count'),
-        negative_reviews=('is_negative', 'sum')
-    ).reset_index()
-    
-    daily_stats['negative_ratio'] = daily_stats['negative_reviews'] / daily_stats['total_reviews']
-    
-    # 7-day rolling calculations
-    daily_stats = daily_stats.sort_values('date')
-    daily_stats['rolling_avg'] = daily_stats['negative_ratio'].rolling(window=7, min_periods=1).mean()
-    daily_stats['rolling_std'] = daily_stats['negative_ratio'].rolling(window=7, min_periods=1).std().fillna(0)
-    
-    # Volatility Check (Mean + 1.5 StdDev)
-    daily_stats['is_spike'] = daily_stats['negative_ratio'] > (
-        daily_stats['rolling_avg'] + (1.5 * daily_stats['rolling_std'])
-    )
-    
-    spikes_df = daily_stats[daily_stats['is_spike'] == True]
-    
-    return spikes_df.to_dict('records')
+        total_reviews=('label', 'count'),
+        negative_reviews=('label', lambda s: (s == 'negative').sum()),
+        positive_reviews=('label', lambda s: (s == 'positive').sum())
+    ).reset_index().sort_values('date')
+
+    for sentiment in ('negative', 'positive'):
+        ratio_col = f'{sentiment}_ratio'
+        rolling_avg_col = f'{sentiment}_rolling_avg'
+        rolling_std_col = f'{sentiment}_rolling_std'
+        spike_col = f'{sentiment}_is_spike'
+        count_col = f'{sentiment}_reviews'
+
+        daily_stats[ratio_col] = daily_stats[count_col] / daily_stats['total_reviews']
+        daily_stats[rolling_avg_col] = daily_stats[ratio_col].rolling(window=7, min_periods=1).mean()
+        daily_stats[rolling_std_col] = daily_stats[ratio_col].rolling(window=7, min_periods=1).std().fillna(0)
+        daily_stats[spike_col] = daily_stats[ratio_col] > (
+            daily_stats[rolling_avg_col] + (1.5 * daily_stats[rolling_std_col])
+        )
+
+    spikes = []
+    for _, row in daily_stats.iterrows():
+        for sentiment in ('negative', 'positive'):
+            if row[f'{sentiment}_is_spike']:
+                spikes.append({
+                    'date': row['date'],
+                    'sentiment': sentiment,
+                    'ratio': float(row[f'{sentiment}_ratio']),
+                    'rolling_avg': float(row[f'{sentiment}_rolling_avg']),
+                    'rolling_std': float(row[f'{sentiment}_rolling_std'])
+                })
+
+    return spikes

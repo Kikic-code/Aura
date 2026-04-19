@@ -615,7 +615,52 @@ def get_aspect_metrics(
     for row in aspect_query:
         heatmap_obj[brand.name][row[0].capitalize()] = round(row[1], 2)
 
-    return {"heatmapData": heatmap_obj}
+    distribution_rows = db.query(
+        AspectResult.aspect,
+        AspectResult.sentiment_label,
+        func.count(AspectResult.id)
+    ).filter(
+        AspectResult.brand_id == brand_id
+    ).group_by(
+        AspectResult.aspect, AspectResult.sentiment_label
+    ).all()
+
+    distribution_map = {}
+    for aspect, sentiment_label, count in distribution_rows:
+        if not aspect:
+            continue
+        key = aspect.capitalize()
+        if key not in distribution_map:
+            distribution_map[key] = {"aspect": key, "positive": 0, "neutral": 0, "negative": 0}
+        normalized = (sentiment_label or "").strip().lower()
+        if normalized in ("positive", "neutral", "negative"):
+            distribution_map[key][normalized] = int(count)
+
+    sample_review_rows = db.query(
+        AspectResult.id,
+        AspectResult.aspect,
+        RawReview.text
+    ).join(
+        RawReview, RawReview.id == AspectResult.review_id
+    ).filter(
+        AspectResult.brand_id == brand_id
+    ).order_by(
+        AspectResult.id.desc()
+    ).limit(200).all()
+
+    sample_reviews = []
+    for row in sample_review_rows:
+        sample_reviews.append({
+            "id": row[0],
+            "aspect": (row[1] or "").capitalize(),
+            "text": row[2] or ""
+        })
+
+    return {
+        "heatmapData": heatmap_obj,
+        "aspectDistribution": list(distribution_map.values()),
+        "reviews": sample_reviews
+    }
 
 @router.get("/{brand_id}/alerts")
 def get_brand_alerts(

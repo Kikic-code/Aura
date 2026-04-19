@@ -40,6 +40,8 @@ function Aspects() {
     .then(data => {
       const hData = data.heatmapData || {};
       setHeatmapData(hData);
+      setAspectDistribution(data.aspectDistribution || []);
+      setAllReviews(data.reviews || []);
       
       const parsedBrands = Object.keys(hData);
       setBrands(parsedBrands);
@@ -102,14 +104,14 @@ function Aspects() {
                   <tr key={brand}>
                      <td className="brand-name">{brand}</td>
                      {aspects.map(aspect => {
-                        const score = heatmapData[brand][aspect];
+                        const score = heatmapData?.[brand]?.[aspect];
                         return (
                           <td 
                             key={`${brand}-${aspect}`} 
-                            style={{ backgroundColor: getScoreColor(score) }}
+                            style={{ backgroundColor: getScoreColor(score ?? 0) }}
                             className="heatmap-cell"
                           >
-                            {score > 0 ? `+${score}` : score}
+                            {score === undefined ? '-' : (score > 0 ? `+${score}` : score)}
                           </td>
                         )
                      })}

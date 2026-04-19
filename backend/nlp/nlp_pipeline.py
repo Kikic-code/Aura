@@ -8,6 +8,31 @@ from nlp.trend_detector import detect_spikes
 from nlp.alert_engine import generate_alerts
 from nlp.ai_suggestion import generate_response_suggestions
 
+MIXED_SOURCES = ("youtube", "rss", "reddit", "news")
+REVIEWS_PER_SOURCE = 10
+
+
+def select_reviews_for_enabled_sources(brand_id: int, enabled_sources, db: Session, per_source: int = REVIEWS_PER_SOURCE):
+    """
+    Select unprocessed reviews with per-source quotas (latest N each) so model input
+    is always a source mixture across user-enabled sources.
+    """
+    selected_reviews = []
+    for source in enabled_sources:
+        rows = db.query(RawReview).outerjoin(
+            SentimentResult, RawReview.id == SentimentResult.review_id
+        ).filter(
+            RawReview.brand_id == brand_id,
+            SentimentResult.id == None,
+            RawReview.source.ilike(source)
+        ).order_by(RawReview.id.desc()).limit(per_source).all()
+        selected_reviews.extend(rows)
+
+    # Keep order deterministic: newest first across combined pool.
+    selected_reviews.sort(key=lambda r: r.id, reverse=True)
+    return selected_reviews
+
+
 def process_reviews_for_brand(brand_id: int, db: Session):
     brand = db.query(Brand).filter(Brand.id == brand_id).first()
     if not brand:
@@ -15,14 +40,18 @@ def process_reviews_for_brand(brand_id: int, db: Session):
 
     aspect_keywords = brand.aspects or []
     
-    # Target only unprocessed raw reviews computationally
-    # [CRITICAL UPDATE] Restricted to 25 items per burst to prevent free HTTP API Rate Limiting!
-    unprocessed_reviews = db.query(RawReview).outerjoin(
-        SentimentResult, RawReview.id == SentimentResult.review_id
-    ).filter(
-        RawReview.brand_id == brand_id,
-        SentimentResult.id == None
-    ).order_by(RawReview.id.desc()).limit(25).all()
+    enabled_sources_cfg = brand.data_sources or {}
+    enabled_sources = [source for source in MIXED_SOURCES if enabled_sources_cfg.get(source)]
+    if not enabled_sources:
+        enabled_sources = list(MIXED_SOURCES)
+
+    # Latest N unprocessed reviews from each selected source.
+    unprocessed_reviews = select_reviews_for_enabled_sources(
+        brand_id=brand_id,
+        enabled_sources=enabled_sources,
+        db=db,
+        per_source=REVIEWS_PER_SOURCE
+    )
     
     if not unprocessed_reviews:
         print(f"No new reviews to process for ML queue on {brand.name}.")
@@ -95,14 +124,14 @@ def run_trend_analysis(brand: Brand, db: Session):
         if target_date:
             formatted_data.append({
                 "date": str(target_date.date()),
-                "is_negative": sent.label == "negative"
+                "label": (sent.label or "").strip().lower()
             })
             
     # Trend Analysis
     spikes = detect_spikes(formatted_data)
     
     if spikes:
-        print(f"Trigger! Detected {len(spikes)} high-variance negative sweeps! Logging Alerts...")
+        print(f"Trigger! Detected {len(spikes)} sentiment volatility spikes. Logging Alerts...")
         generate_alerts(brand.id, spikes, db)
         
         # Model 5: Crisis-Action Generative AI

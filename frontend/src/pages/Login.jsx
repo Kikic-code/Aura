@@ -8,6 +8,7 @@ import upIcon from '../../assets/up.png';
 import downIcon from '../../assets/down.png';
 import cloudIcon from '../../assets/cloud.png';
 import talkIcon from '../../assets/talk.png';
+import auraHeroImage from '../../assets/aura.png';
 
 const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
@@ -378,9 +379,43 @@ function LoginCollage() {
 function Login() {
   const navigate = useNavigate();
   const [error, setError] = useState(null);
+  const [rateLimitError, setRateLimitError] = useState(null);
   const [info, setInfo] = useState(null);
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState('');
+  const [otp, setOtp] = useState('');
+  const [otpRequested, setOtpRequested] = useState(false);
+  const [resendCountdown, setResendCountdown] = useState(0);
+  const orbitIcons = useMemo(() => {
+    const baseIcons = [
+      heartIcon, upIcon, downIcon, cloudIcon, heartIcon,
+      upIcon, cloudIcon, downIcon, heartIcon, upIcon,
+    ];
+    const randomInRange = (min, max) => Number((min + Math.random() * (max - min)).toFixed(2));
+
+    return baseIcons.map((icon, index, arr) => ({
+      icon,
+      angle: Number(((360 / arr.length) * index + randomInRange(-10, 10)).toFixed(2)),
+      duration: randomInRange(42, 66),
+      delay: randomInRange(-18, 0),
+      radiusScale: randomInRange(0.92, 1.12),
+      wobbleX: randomInRange(-10, 10),
+      wobbleY: randomInRange(-8, 8),
+      pulseDuration: randomInRange(4.2, 7.8),
+      pulseDelay: randomInRange(-5.5, 0),
+      pulseMin: randomInRange(0.58, 0.72),
+      pulseMax: randomInRange(0.82, 0.96),
+      direction: Math.random() > 0.5 ? 'normal' : 'reverse',
+    }));
+  }, []);
+
+  useEffect(() => {
+    if (resendCountdown <= 0) return undefined;
+    const timer = setInterval(() => {
+      setResendCountdown((prev) => Math.max(0, prev - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [resendCountdown]);
 
   useEffect(() => {
     const token = localStorage.getItem('auth_token');
@@ -408,6 +443,7 @@ function Login() {
 
     setLoading(true);
     setError(null);
+    setRateLimitError(null);
     setInfo(null);
 
     try {
@@ -428,21 +464,7 @@ function Login() {
 
       if (response.ok) {
         const authData = await response.json();
-        localStorage.setItem('auth_token', authData.access_token);
-        localStorage.setItem('user', JSON.stringify(authData.user));
-
-        try {
-          const brandRes = await fetch(`${API_BASE_URL}/brands/me`, {
-            headers: { Authorization: `Bearer ${authData.access_token}` },
-          });
-          if (brandRes.ok) {
-            navigate('/dashboard');
-          } else {
-            navigate('/onboarding');
-          }
-        } catch (e) {
-          navigate('/onboarding');
-        }
+        await completeLogin(authData);
       } else {
         const errorData = await response.json();
         setError(errorData.detail || 'Authentication failed');
@@ -455,15 +477,107 @@ function Login() {
     }
   };
 
-  const handleEmailContinue = (e) => {
+  const completeLogin = async (authData) => {
+    localStorage.setItem('auth_token', authData.access_token);
+    localStorage.setItem('user', JSON.stringify(authData.user));
+
+    try {
+      const brandRes = await fetch(`${API_BASE_URL}/brands/me`, {
+        headers: { Authorization: `Bearer ${authData.access_token}` },
+      });
+      if (brandRes.ok) {
+        navigate('/dashboard');
+      } else {
+        navigate('/onboarding');
+      }
+    } catch (e) {
+      navigate('/onboarding');
+    }
+  };
+
+  const handleEmailContinue = async (e) => {
     e.preventDefault();
     setError(null);
+    setRateLimitError(null);
     setInfo(null);
     if (!email.trim()) {
       setError('Enter your email to continue.');
       return;
     }
-    setInfo('Aura currently signs you in with Google. Use Continue with Google above.');
+
+    setLoading(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/auth/email/request-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+
+      const payload = await response.json();
+      if (!response.ok) {
+        if (response.status === 429) {
+          setRateLimitError(payload.detail || 'Too many requests. Please try again later.');
+        } else {
+          setError(payload.detail || 'Could not send OTP. Try again.');
+        }
+        return;
+      }
+
+      setOtpRequested(true);
+      setOtp('');
+      setResendCountdown(payload.resend_after_seconds || 45);
+      setInfo(payload.message || 'Verification code sent. Please check your inbox.');
+    } catch (err) {
+      setError('Network error while requesting OTP.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e) => {
+    e.preventDefault();
+    setError(null);
+    setRateLimitError(null);
+    setInfo(null);
+
+    if (otp.trim().length !== 6) {
+      setError('Enter the 6-digit code sent to your email.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/auth/email/verify-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, otp }),
+      });
+
+      const payload = await response.json();
+      if (!response.ok) {
+        if (response.status === 429) {
+          setRateLimitError(payload.detail || 'Too many attempts. Please request a new code later.');
+        } else {
+          setError(payload.detail || 'OTP verification failed.');
+        }
+        return;
+      }
+
+      await completeLogin(payload);
+    } catch (err) {
+      setError('Network error while verifying OTP.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleChangeEmail = () => {
+    setOtpRequested(false);
+    setOtp('');
+    setResendCountdown(0);
+    setError(null);
+    setRateLimitError(null);
+    setInfo(null);
   };
 
   return (
@@ -479,15 +593,7 @@ function Login() {
               Explore sentiment, aspects, and alerts across your brand — no credit card required.
             </p>
 
-            {!clientId ? (
-              <div className="warning-box">
-                <strong>Missing environment variable</strong>
-                <p>
-                  Copy <code>.env.example</code> to <code>.env</code> and add your{' '}
-                  <code>VITE_GOOGLE_CLIENT_ID</code>
-                </p>
-              </div>
-            ) : (
+            {clientId ? (
               <>
                 <div className="login-google-slot">
                   <GoogleLogin
@@ -506,29 +612,77 @@ function Login() {
                   <span>or</span>
                   <span />
                 </div>
-
-                <form className="login-email-form" onSubmit={handleEmailContinue} noValidate>
-                  <label className="login-sr-only" htmlFor="login-email">
-                    Email address
-                  </label>
-                  <input
-                    id="login-email"
-                    className="login-email-input"
-                    type="email"
-                    name="email"
-                    autoComplete="email"
-                    placeholder="Enter email address"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
-                  <button type="submit" className="login-continue-btn">
-                    Continue
-                  </button>
-                </form>
               </>
+            ) : (
+              <div className="warning-box">
+                <strong>Google login not configured</strong>
+                <p>
+                  Add <code>VITE_GOOGLE_CLIENT_ID</code> in frontend <code>.env</code> to enable it.
+                </p>
+              </div>
+            )}
+
+            {!otpRequested ? (
+              <form className="login-email-form" onSubmit={handleEmailContinue} noValidate>
+                <label className="login-sr-only" htmlFor="login-email">
+                  Email address
+                </label>
+                <input
+                  id="login-email"
+                  className="login-email-input"
+                  type="email"
+                  name="email"
+                  autoComplete="email"
+                  placeholder="Enter email address"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+                <button type="submit" className="login-continue-btn" disabled={loading}>
+                  Send verification code
+                </button>
+              </form>
+            ) : (
+              <form className="login-email-form" onSubmit={handleVerifyOtp} noValidate>
+                <p className="login-otp-meta">
+                  Enter the 6-digit code sent to <strong>{email}</strong>.
+                </p>
+                <label className="login-sr-only" htmlFor="login-otp">
+                  OTP code
+                </label>
+                <input
+                  id="login-otp"
+                  className="login-email-input login-otp-input"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={6}
+                  name="otp"
+                  autoComplete="one-time-code"
+                  placeholder="123456"
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                />
+                <button type="submit" className="login-continue-btn" disabled={loading}>
+                  Verify and continue
+                </button>
+                <div className="login-otp-actions">
+                  <button
+                    type="button"
+                    className="login-link-btn"
+                    onClick={handleEmailContinue}
+                    disabled={loading || resendCountdown > 0}
+                  >
+                    {resendCountdown > 0 ? `Resend in ${resendCountdown}s` : 'Resend code'}
+                  </button>
+                  <button type="button" className="login-link-btn" onClick={handleChangeEmail} disabled={loading}>
+                    Use another email
+                  </button>
+                </div>
+              </form>
             )}
 
             {loading && <p className="loading-text">Authenticating...</p>}
+            {rateLimitError && <div className="warning-box">{rateLimitError}</div>}
             {error && <div className="error-box">{error}</div>}
             {info && <div className="info-box">{info}</div>}
 
@@ -536,16 +690,46 @@ function Login() {
               By continuing, you agree to Aura&apos;s{' '}
               <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>.
             </p>
-
-            <p className="login-footer-note">
-              Prototype: configure Google OAuth in <code>.env</code>. Email path is visual only until
-              backend support exists.
-            </p>
           </div>
         </div>
 
         <div className="login-visual-panel">
-          <LoginCollage />
+          <div className="login-hero-floating-layer" aria-hidden="true">
+            {orbitIcons.map((item, index) => (
+              <div
+                key={`hero-float-${index}`}
+                className="login-hero-orbit"
+                style={{
+                  '--orbit-angle': `${item.angle}deg`,
+                  '--orbit-duration': `${item.duration}s`,
+                  '--orbit-delay': `${item.delay}s`,
+                  '--orbit-direction': item.direction,
+                }}
+              >
+                <div
+                  className="login-hero-float-track"
+                  style={{
+                    '--orbit-scale': item.radiusScale,
+                    '--wobble-x': `${item.wobbleX}px`,
+                    '--wobble-y': `${item.wobbleY}px`,
+                    '--pulse-duration': `${item.pulseDuration}s`,
+                    '--pulse-delay': `${item.pulseDelay}s`,
+                    '--pulse-min': item.pulseMin,
+                    '--pulse-max': item.pulseMax,
+                  }}
+                >
+                  <img src={item.icon} alt="" className="login-hero-float" />
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="login-hero-image-wrap">
+            <img
+              src={auraHeroImage}
+              alt="Aura brand intelligence preview"
+              className="login-hero-image"
+            />
+          </div>
         </div>
       </div>
     </GoogleOAuthProvider>

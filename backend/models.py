@@ -9,10 +9,28 @@ class User(Base):
     id = Column(Integer, primary_key=True, index=True)
     email = Column(String(255), unique=True, nullable=False)
     name = Column(String(255), nullable=False)
-    google_id = Column(String(255), unique=True, nullable=False)
+    google_id = Column(String(255), unique=True, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     
     brands = relationship("Brand", back_populates="user")
+    otp_codes = relationship("EmailOtpCode", back_populates="user")
+
+
+class EmailOtpCode(Base):
+    __tablename__ = "email_otp_codes"
+    id = Column(Integer, primary_key=True, index=True)
+    email = Column(String(255), index=True, nullable=False)
+    otp_hash = Column(String(255), nullable=False)
+    purpose = Column(String(64), nullable=False, default="login")
+    attempt_count = Column(Integer, nullable=False, default=0)
+    max_attempts = Column(Integer, nullable=False, default=5)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    used_at = Column(DateTime(timezone=True), nullable=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    request_ip = Column(String(64), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    user = relationship("User", back_populates="otp_codes")
 
 
 class Brand(Base):

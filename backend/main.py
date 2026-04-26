@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
+from sqlalchemy import text
 
 # Force load environment variables from .env into os.getenv
 load_dotenv()
@@ -22,6 +23,9 @@ app.add_middleware(
 @app.on_event("startup")
 def startup_event():
     Base.metadata.create_all(bind=engine)
+    with engine.begin() as connection:
+        connection.execute(text("ALTER TABLE users ALTER COLUMN google_id DROP NOT NULL"))
+        connection.execute(text("ALTER TABLE email_otp_codes ADD COLUMN IF NOT EXISTS request_ip VARCHAR(64)"))
 
 # Include Routers
 app.include_router(auth.router)

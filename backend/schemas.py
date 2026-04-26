@@ -1,10 +1,10 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from typing import List, Optional, Dict, Any
 from datetime import datetime
 
 class UserCreate(BaseModel):
-    google_id: str
-    email: str
+    google_id: Optional[str] = None
+    email: EmailStr
     name: str
 
 class UserRead(UserCreate):
@@ -17,6 +17,15 @@ class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: UserRead
+
+
+class EmailOtpRequest(BaseModel):
+    email: EmailStr
+
+
+class EmailOtpVerifyRequest(BaseModel):
+    email: EmailStr
+    otp: str = Field(min_length=6, max_length=6)
 
 class BrandCreate(BaseModel):
     name: str

@@ -152,6 +152,51 @@
     transform: scale(0.99);
 }
 
+.login-continue-btn:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.login-otp-meta {
+    font-size: 0.8125rem;
+    color: #b8b8b8;
+    line-height: 1.45;
+}
+
+.login-otp-input {
+    letter-spacing: 0.2em;
+    text-align: center;
+    font-weight: 600;
+}
+
+.login-otp-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.login-link-btn {
+    border: none;
+    background: transparent;
+    color: #bcd4ff;
+    font-size: 0.8125rem;
+    padding: 0;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.login-link-btn:hover {
+    color: #e5efff;
+}
+
+.login-link-btn:disabled {
+    color: #61708c;
+    cursor: not-allowed;
+    text-decoration: none;
+}
+
 .loading-text {
     text-align: center;
     font-size: 0.875rem;
@@ -248,6 +293,113 @@
     position: relative;
     min-height: 320px;
     background: linear-gradient(180deg, rgba(8, 19, 42, 0.85) 0%, rgba(5, 14, 34, 0.94) 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(1rem, 3vw, 2rem);
+    overflow: hidden;
+}
+
+.login-hero-floating-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    --orbit-radius-x: clamp(250px, 32vw, 430px);
+    --orbit-radius-y: clamp(72px, 9vw, 118px);
+    --orbit-squash: 0.62;
+    --orbit-unsquash: 1.62;
+}
+
+.login-hero-image-wrap {
+    width: min(80%, 700px);
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1px solid rgba(145, 190, 255, 0.25);
+    box-shadow: 0 26px 80px rgba(0, 0, 0, 0.5);
+    position: relative;
+    z-index: 2;
+}
+
+.login-hero-image {
+    width: 100%;
+    height: auto;
+    display: block;
+    object-fit: cover;
+}
+
+.login-hero-orbit {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0;
+    height: 0;
+    animation: login-hero-orbit-spin var(--orbit-duration, 56s) linear var(--orbit-delay, 0s) infinite;
+    animation-direction: var(--orbit-direction, normal);
+    transform: rotate(var(--orbit-angle)) scaleY(var(--orbit-squash));
+}
+
+.login-hero-float-track {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform: translate(-50%, -50%) translateX(calc(var(--orbit-radius-x) * var(--orbit-scale, 1))) scaleY(var(--orbit-unsquash));
+    animation: login-hero-orbit-wobble 8s ease-in-out infinite alternate;
+}
+
+.login-hero-float {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: clamp(38px, 3.8vw, 54px);
+    height: clamp(38px, 3.8vw, 54px);
+    object-fit: contain;
+    transform: translate(-50%, -50%);
+    opacity: 0.86;
+    border-radius: 10px;
+    padding: 1px;
+    background: rgba(3, 20, 48, 0.22);
+    border: 1px solid rgba(132, 191, 255, 0.14);
+    filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.22));
+    animation: login-hero-icon-pulse var(--pulse-duration, 6.2s) ease-in-out var(--pulse-delay, 0s) infinite alternate;
+}
+
+@keyframes login-hero-orbit-spin {
+    from {
+        transform: rotate(var(--orbit-angle)) scaleY(var(--orbit-squash));
+    }
+    to {
+        transform: rotate(calc(var(--orbit-angle) + 360deg)) scaleY(var(--orbit-squash));
+    }
+}
+
+@keyframes login-hero-orbit-wobble {
+    0% {
+        transform:
+            translate(-50%, -50%)
+            translateX(calc(var(--orbit-radius-x) * var(--orbit-scale, 1)))
+            translateY(0)
+            scaleY(var(--orbit-unsquash));
+    }
+    100% {
+        transform:
+            translate(-50%, -50%)
+            translateX(calc(var(--orbit-radius-x) * var(--orbit-scale, 1)))
+            translateY(var(--wobble-y, 0px))
+            translateX(var(--wobble-x, 0px))
+            scaleY(var(--orbit-unsquash));
+    }
+}
+
+@keyframes login-hero-icon-pulse {
+    0% {
+        opacity: var(--pulse-min, 0.62);
+    }
+    100% {
+        opacity: var(--pulse-max, 0.9);
+    }
 }
 
 .login-collage {
@@ -829,6 +981,22 @@
     .login-visual-panel {
         min-height: 280px;
         flex: 1;
+    }
+
+    .login-hero-image-wrap {
+        width: min(86%, 620px);
+    }
+
+    .login-hero-floating-layer {
+        --orbit-radius-x: clamp(175px, 38vw, 275px);
+        --orbit-radius-y: clamp(50px, 8vw, 72px);
+        --orbit-squash: 0.68;
+        --orbit-unsquash: 1.47;
+    }
+
+    .login-hero-float {
+        width: clamp(30px, 5.2vw, 40px);
+        height: clamp(30px, 5.2vw, 40px);
     }
 }
 

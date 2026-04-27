@@ -13,9 +13,16 @@ import img6 from '../../assets/strategy.png';
 import img7 from '../../assets/vibe.png';
 import img8 from '../../assets/youtube.png';
 
+// Mathematically shifted array to prevent duplicates appearing near each other in a 4-column CSS layout.
 const TILE_IMAGES = [
+  // Col 1
   img1, img2, img3, img4, img5, img6, img7, img8,
-  img2, img6, img1, img7, img3, img8, img5, img4
+  // Col 2
+  img4, img5, img6, img7, img8, img1, img2, img3,
+  // Col 3
+  img7, img8, img1, img2, img3, img4, img5, img6,
+  // Col 4
+  img2, img3, img4, img5, img6, img7, img8, img1
 ];
 
 const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
@@ -208,10 +215,10 @@ function Login() {
       <div className="login-page">
         <div className="login-form-panel">
           <div className="login-form-inner">
-            <div className="login-brand-mark" aria-hidden="true">
-              A
+
+            <div className="login-header">
+              <h1 className="login-title">AURA</h1>
             </div>
-            <h1 className="login-title">AURA</h1>
             <p className="login-subtitle">
               " Revealing the emotional atmosphere around brands "
             </p>
@@ -219,15 +226,15 @@ function Login() {
             {clientId ? (
               <>
                 <div className="login-google-slot">
-                  <GoogleLogin
-                    onSuccess={handleSuccess}
-                    onError={() => setError('Google login failed.')}
-                    theme="outline"
-                    size="large"
-                    text="continue_with"
-                    shape="pill"
-                    width="384"
-                  />
+                    <GoogleLogin
+                      onSuccess={handleSuccess}
+                      onError={() => setError('Google login failed.')}
+                      theme="outline"
+                      size="large"
+                      text="continue_with"
+                      shape="rectangular"
+                      width="384"
+                    />
                 </div>
 
                 <div className="login-divider">
@@ -333,14 +340,7 @@ function Login() {
               ))}
             </div>
           </div>
-          {/* Main Aura Image Overlay */}
-          <div className="login-hero-image-wrap overlay-aura">
-            <img
-              src={auraHeroImage}
-              alt="Aura brand intelligence preview"
-              className="login-hero-image"
-            />
-          </div>
+
         </div>
       </div>
     </GoogleOAuthProvider>

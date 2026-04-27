@@ -4,6 +4,19 @@ import jwtDecode from 'jwt-decode';
 import { useNavigate } from 'react-router-dom';
 import '../styles/login.css';
 import auraHeroImage from '../../assets/aura.png';
+import img1 from '../../assets/aspects.png';
+import img2 from '../../assets/comp.png';
+import img3 from '../../assets/entity.png';
+import img4 from '../../assets/growth.png';
+import img5 from '../../assets/reddit.png';
+import img6 from '../../assets/strategy.png';
+import img7 from '../../assets/vibe.png';
+import img8 from '../../assets/youtube.png';
+
+const TILE_IMAGES = [
+  img1, img2, img3, img4, img5, img6, img7, img8,
+  img2, img6, img1, img7, img3, img8, img5, img4
+];
 
 const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
@@ -198,9 +211,9 @@ function Login() {
             <div className="login-brand-mark" aria-hidden="true">
               A
             </div>
-            <h1 className="login-title">Sign in to Aura</h1>
+            <h1 className="login-title">AURA</h1>
             <p className="login-subtitle">
-              Explore sentiment, aspects, and alerts across your brand — no credit card required.
+              " Revealing the emotional atmosphere around brands "
             </p>
 
             {clientId ? (
@@ -303,8 +316,25 @@ function Login() {
           </div>
         </div>
 
-        <div className="login-visual-panel">
-          <div className="login-hero-image-wrap">
+        <div className="login-visual-panel canva-grid-panel">
+          {/* background tiles */}
+          <div className="canva-grid-container">
+            <div className="canva-grid-track">
+              {TILE_IMAGES.map((src, i) => (
+                <div key={i} className="canva-grid-item">
+                  <img src={src} alt="Brand asset tile" loading="lazy" />
+                </div>
+              ))}
+              {/* Duplicate for infinite scroll if wanted, or just more tiles */}
+              {TILE_IMAGES.map((src, i) => (
+                <div key={`dup-${i}`} className="canva-grid-item">
+                  <img src={src} alt="Brand asset tile" loading="lazy" />
+                </div>
+              ))}
+            </div>
+          </div>
+          {/* Main Aura Image Overlay */}
+          <div className="login-hero-image-wrap overlay-aura">
             <img
               src={auraHeroImage}
               alt="Aura brand intelligence preview"

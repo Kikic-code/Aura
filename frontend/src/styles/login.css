@@ -288,6 +288,7 @@
 }
 
 /* Right panel: abstract “screens” collage (no third-party artwork) */
+/* Right panel: absolute container for the canva grid */
 .login-visual-panel {
     flex: 1;
     position: relative;
@@ -296,31 +297,63 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: clamp(1rem, 3vw, 2rem);
     overflow: hidden;
 }
 
-.login-hero-floating-layer {
+.canva-grid-container {
     position: absolute;
-    inset: 0;
-    pointer-events: none;
+    inset: -50px; /* Bleed edge */
+    overflow: hidden;
     z-index: 1;
-    display: grid;
-    place-items: center;
-    --orbit-radius-x: clamp(250px, 32vw, 430px);
-    --orbit-radius-y: clamp(72px, 9vw, 118px);
-    --orbit-squash: 0.62;
-    --orbit-unsquash: 1.62;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    opacity: 0.35; /* Increased opacity as requested */
+    filter: saturate(0.8) blur(0.5px); /* Smooth attractive blend */
 }
 
-.login-hero-image-wrap {
+.canva-grid-track {
+    width: 140%;
+    column-count: 4;
+    column-gap: 20px;
+    padding: 20px;
+    /* Slow continuous scroll effect */
+    animation: canvaScroll 100s linear infinite;
+    transform: translateY(0);
+}
+
+@keyframes canvaScroll {
+    0% { transform: translateY(0); }
+    100% { transform: translateY(-50%); }
+}
+
+.canva-grid-item {
+    break-inside: avoid;
+    margin-bottom: 20px;
+    border-radius: 12px;
+    overflow: hidden;
+    /* Smooth opacity */
+    transition: transform 0.3s ease, opacity 0.3s ease;
+    background: rgba(255,255,255,0.02);
+}
+
+.canva-grid-item img {
+    width: 100%;
+    height: auto;
+    display: block;
+    object-fit: cover;
+    border-radius: 12px;
+}
+
+.login-hero-image-wrap.overlay-aura {
     width: min(80%, 700px);
     border-radius: 18px;
     overflow: hidden;
-    border: 1px solid rgba(145, 190, 255, 0.25);
-    box-shadow: 0 26px 80px rgba(0, 0, 0, 0.5);
+    border: 1px solid rgba(145, 190, 255, 0.4);
+    box-shadow: 0 40px 100px rgba(0, 0, 0, 0.8);
     position: relative;
-    z-index: 2;
+    z-index: 10; /* Important: above the grid */
+    background: #000;
 }
 
 .login-hero-image {

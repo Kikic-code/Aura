@@ -44,7 +44,8 @@ def scrape_rss(brand_name, keywords, industry=None):
                         "text": content,
                         "author": feed.feed.get("title", "Unknown"),
                         "url": entry.get("link", ""),
-                        "published_date": entry.get("published", "")
+                        "source_timestamp": entry.get("published", ""),
+                        "external_id": entry.get("id") or entry.get("link", "")
                     })
         except Exception as e:
             print(f"RSS Parsing Error on {url}:", e)

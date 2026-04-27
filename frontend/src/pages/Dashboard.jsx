@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import Sidebar from '../components/Sidebar';
 import MetricCard from '../components/MetricCard';
@@ -16,6 +16,10 @@ function Dashboard() {
   const [emotionData, setEmotionData] = useState([]);
   const [recentAlerts, setRecentAlerts] = useState([]);
   const [metrics, setMetrics] = useState({ totalReviews: 0, alertCount: 0, positiveSentiment: "0%", negativeSentiment: "0%" });
+  const [workerProgress, setWorkerProgress] = useState({ total: 0, processed: 0, pending: 0, percent: 0, eta: '' });
+  const [refreshKey, setRefreshKey] = useState(0);
+  const startTime = useRef(Date.now());
+  const lastProcessed = useRef(0);
 
   useEffect(() => {
     const token = localStorage.getItem('auth_token');
@@ -85,7 +89,52 @@ function Dashboard() {
       }
     }).catch(err => console.error(err));
     
-  }, [activeBrandId, dateRange]);
+  }, [activeBrandId, dateRange, refreshKey]);
+
+  // Worker Progress Polling
+  useEffect(() => {
+    const token = localStorage.getItem('auth_token');
+    if (!activeBrandId || !token) return;
+
+    const fetchProgress = () => {
+      fetch(`${API_BASE_URL}/brands/${activeBrandId}/worker_progress`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      })
+      .then(res => res.json())
+      .then(data => {
+        // ETA calculation
+        let etaText = '';
+        if (data.pending > 0 && data.processed > 0) {
+           const elapsedSec = (Date.now() - startTime.current) / 1000;
+           const rowsPerSec = data.processed / elapsedSec;
+           const etaSec = data.pending / rowsPerSec;
+           if (etaSec > 60) {
+             etaText = `⌚ ~${Math.ceil(etaSec/60)}m left`;
+           } else {
+             etaText = `⌚ ~${Math.ceil(etaSec)}s left`;
+           }
+        }
+
+        setWorkerProgress({ ...data, eta: etaText });
+        
+        // Trigger dashboard data refresh if we processed a new batch or finished
+        if (data.processed > lastProcessed.current || (lastProcessed.current > 0 && data.pending === 0)) {
+           setRefreshKey(prev => prev + 1);
+        }
+        lastProcessed.current = data.processed;
+      })
+      .catch(err => console.error("Worker progress error:", err));
+    };
+
+    fetchProgress(); // Initial fetch
+    
+    // Poll every 3 seconds
+    const interval = setInterval(() => {
+      fetchProgress();
+    }, 3000);
+
+    return () => clearInterval(interval);
+  }, [activeBrandId]);
 
   return (
     <div className="dashboard-layout">
@@ -128,6 +177,34 @@ function Dashboard() {
 
         {/* Content */}
         <div className="dashboard-content">
+          
+          {/* Progress Bar Widget */}
+          {workerProgress.pending > 0 && (
+            <div className="worker-progress-panel" style={{
+              background: '#1a2235',
+              padding: '20px',
+              borderRadius: '12px',
+              marginBottom: '24px',
+              border: '1px solid rgba(255,255,255,0.1)'
+            }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+                <h3 style={{ margin: 0, fontSize: '16px', color: '#60a5fa' }}>⚡ AI Processing in Background</h3>
+                <span style={{ color: '#9ca3af', fontSize: '14px' }}>
+                  ✅ {workerProgress.processed} analyzed  &nbsp;|&nbsp; ⏳ {workerProgress.pending} pending &nbsp;|&nbsp; {workerProgress.eta} ({workerProgress.percent}%)
+                </span>
+              </div>
+              <div style={{ height: '8px', background: 'rgba(255,255,255,0.1)', borderRadius: '4px', overflow: 'hidden', marginBottom: '4px' }}>
+                <div style={{
+                  height: '100%',
+                  width: `${workerProgress.percent}%`,
+                  background: 'linear-gradient(90deg, #3b82f6, #60a5fa)',
+                  transition: 'width 0.5s ease-in-out',
+                  boxShadow: '0 0 10px rgba(59,130,246,0.5)'
+                }} />
+              </div>
+            </div>
+          )}
+
           {/* Metrics Row */}
           <div className="metrics-grid">
             <MetricCard

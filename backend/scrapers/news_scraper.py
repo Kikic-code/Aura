@@ -46,10 +46,11 @@ def scrape_news(brand_name, keywords, industry=None):
 
         results.append({
             "source": "news",
-            "text": full_text[:4000],  # Bound text length
+            "text": full_text[:4000],
             "author": article.get("source", {}).get("name", "Unknown"),
             "url": article_url,
-            "published_date": article.get("publishedAt", "")
+            "source_timestamp": article.get("publishedAt", ""),
+            "external_id": article_url or ""
         })
 
     return results

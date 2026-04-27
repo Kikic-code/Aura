@@ -8,7 +8,9 @@ from database import get_db
 from models import User, Brand, RawReview, SentimentResult, EmotionResult, AspectResult, Alert, AiSuggestion
 from schemas import BrandCreate, BrandRead
 from auth import get_current_user
-from scrapers.scraper_manager import run_collection
+from scrapers.scraper_manager import run_scrape_only
+from nlp.worker import run_ai_worker, active_workers
+import threading
 
 router = APIRouter(prefix="/brands", tags=["brands"])
 
@@ -53,7 +55,7 @@ def get_my_brand(
     return brand
 
 def build_compare_metrics(db: Session, brand_id: int):
-    review_date_expr = cast(func.coalesce(RawReview.published_date, RawReview.scraped_at), Date)
+    review_date_expr = cast(func.coalesce(RawReview.source_timestamp, RawReview.discovered_at), Date)
 
     total_reviews = db.query(RawReview).filter(RawReview.brand_id == brand_id).count()
 
@@ -171,7 +173,7 @@ def build_compare_metrics_for_term(db: Session, brand_id: int, term: str):
         top_aspect = max(aspect_avg_dict, key=aspect_avg_dict.get)
 
     timeline_rows = db.query(
-        cast(func.coalesce(RawReview.published_date, RawReview.scraped_at), Date).label("d"),
+        cast(func.coalesce(RawReview.source_timestamp, RawReview.discovered_at), Date).label("d"),
         func.avg(SentimentResult.score).label("avg_score")
     ).join(
         SentimentResult, SentimentResult.review_id == RawReview.id
@@ -364,12 +366,46 @@ def collect_brand_data(
     brand = db.query(Brand).filter(Brand.id == brand_id, Brand.user_id == current_user.id).first()
     if not brand:
         raise HTTPException(status_code=404, detail="Brand not found")
-        
-    success = run_collection(brand_id, db)
-    if not success:
-        raise HTTPException(status_code=500, detail="Failed to run data collection.")
-        
-    return {"message": f"Data collection for {brand.name} completed successfully."}
+
+    if brand_id in active_workers:
+        raise HTTPException(status_code=409, detail="AI worker already running for this brand. Check /worker_progress.")
+
+    inserted = run_scrape_only(brand_id, db)
+    
+    thread = threading.Thread(target=run_ai_worker, args=(brand_id,))
+    thread.daemon = True
+    thread.start()
+    
+    return {
+        "message": f"Scraping complete for {brand.name}. {inserted} new items queued for AI processing.",
+        "queued": inserted
+    }
+
+
+@router.get("/{brand_id}/worker_progress")
+def get_worker_progress(
+    brand_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    brand = db.query(Brand).filter(Brand.id == brand_id, Brand.user_id == current_user.id).first()
+    if not brand:
+        raise HTTPException(status_code=404, detail="Brand not found")
+
+    total = db.query(RawReview).filter(RawReview.brand_id == brand_id).count()
+    processed = db.query(RawReview).filter(
+        RawReview.brand_id == brand_id,
+        RawReview.sentiment_processed == True
+    ).count()
+    pending = total - processed
+    percent = int((processed / total) * 100) if total > 0 else 0
+
+    return {
+        "total": total,
+        "processed": processed,
+        "pending": pending,
+        "percent": percent
+    }
 
 def format_source_name(source: str) -> str:
     """Normalize source values for stable frontend filter labels."""
@@ -422,7 +458,7 @@ def get_dashboard_metrics(
 
     days = parse_date_range(date_range)
     cutoff_date = compute_date_cutoff(days)
-    review_date_expr = cast(func.coalesce(RawReview.published_date, RawReview.scraped_at), Date)
+    review_date_expr = cast(func.coalesce(RawReview.source_timestamp, RawReview.discovered_at), Date)
 
     # Overall Count (within selected date range)
     total_reviews = db.query(RawReview).filter(
@@ -465,7 +501,7 @@ def get_dashboard_metrics(
     # 7-day Sentiment Trailing
     # Fast grouping by date
     sentiments_by_date = db.query(
-        cast(func.coalesce(RawReview.published_date, RawReview.scraped_at), Date).label('d'),
+        cast(func.coalesce(RawReview.source_timestamp, RawReview.discovered_at), Date).label('d'),
         SentimentResult.label,
         func.count(SentimentResult.id)
     ).join(SentimentResult, RawReview.id == SentimentResult.review_id).filter(
@@ -504,7 +540,7 @@ def get_sentiment_metrics(
     source_filter = normalize_source_filter(source)
     days = parse_date_range(date_range)
     cutoff_date = compute_date_cutoff(days)
-    review_date_expr = cast(func.coalesce(RawReview.published_date, RawReview.scraped_at), Date)
+    review_date_expr = cast(func.coalesce(RawReview.source_timestamp, RawReview.discovered_at), Date)
 
     # Always provide a stable source list for UI filter chips.
     selected_sources = []
@@ -559,7 +595,7 @@ def get_sentiment_metrics(
 
     # Polarity Chart
     polarity_query = joined_query.with_entities(
-        cast(func.coalesce(RawReview.published_date, RawReview.scraped_at), Date).label('d'),
+        cast(func.coalesce(RawReview.source_timestamp, RawReview.discovered_at), Date).label('d'),
         func.avg(SentimentResult.score)
     ).group_by('d').order_by('d').limit(15).all()
 
@@ -577,7 +613,7 @@ def get_sentiment_metrics(
         reviews.append({
             "id": r.id,
             "source": format_source_name(r.source),
-            "date": str(r.published_date.date() if r.published_date else r.scraped_at.date()),
+            "date": str((r.source_timestamp or r.discovered_at).date()),
             "text": r.text,
             "sentiment": s.label,
             "confidence": round(s.confidence * 100) if s.confidence else 0

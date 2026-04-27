@@ -54,7 +54,8 @@ def scrape_reddit(brand_name, keywords, industry=None):
                         "text": text,
                         "author": c_node.get("author", "Unknown"),
                         "url": "https://reddit.com" + permalink,
-                        "published_date": str(c_node.get("created_utc", ""))
+                        "source_timestamp": str(c_node.get("created_utc", "")),
+                        "external_id": c_node.get("name", "")
                     })
         except Exception as e:
             print("Reddit Post Processing Error:", e)

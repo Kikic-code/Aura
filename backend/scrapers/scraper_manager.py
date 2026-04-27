@@ -3,32 +3,33 @@ from scrapers.youtube_scraper import scrape_youtube
 from scrapers.reddit_scraper import scrape_reddit
 from scrapers.news_scraper import scrape_news
 from scrapers.rss_scraper import scrape_rss
-from nlp.nlp_pipeline import process_reviews_for_brand
 from models import Brand, RawReview
 from dateutil import parser as date_parser
 from datetime import datetime, timezone
 
-def parse_published_date(date_str):
-    now = datetime.now(timezone.utc)
+
+def parse_source_timestamp(date_str):
     if not date_str:
-        return now
+        return None
     try:
-        if date_str.replace('.', '', 1).isdigit():
-            return datetime.fromtimestamp(float(date_str), timezone.utc)
-        parsed = date_parser.parse(date_str)
+        raw = str(date_str).strip()
+        if raw.replace(".", "", 1).isdigit():
+            return datetime.fromtimestamp(float(raw), timezone.utc)
+        parsed = date_parser.parse(raw)
         if parsed.tzinfo is None:
             parsed = parsed.replace(tzinfo=timezone.utc)
         return parsed
     except Exception as e:
-        print(f"Date Parse Error: {e}")
-        return now
+        print(f"Timestamp Parse Error: {e}")
+        return None
 
-def run_collection(brand_id: int, db: Session):
+
+def run_scrape_only(brand_id: int, db: Session):
     brand = db.query(Brand).filter(Brand.id == brand_id).first()
     if not brand:
         print("Brand not found for collection task")
-        return False
-        
+        return 0
+
     print(f"Starting Data Gathering for Brand: {brand.name}")
     name = brand.name
     industry = brand.industry or ""
@@ -37,41 +38,51 @@ def run_collection(brand_id: int, db: Session):
 
     raw_results = []
 
-    # Conditionally execute only the enabled sources
     if sources.get("youtube"):
         print("  -> Scraping YouTube...")
         raw_results.extend(scrape_youtube(name, keywords, industry))
-        
+
     if sources.get("reddit"):
         print("  -> Scraping Reddit...")
         raw_results.extend(scrape_reddit(name, keywords, industry))
-        
+
     if sources.get("news"):
         print("  -> Scraping NewsAPI...")
         raw_results.extend(scrape_news(name, keywords, industry))
-        
+
     if sources.get("rss"):
         print("  -> Scraping RSS...")
         raw_results.extend(scrape_rss(name, keywords, industry))
 
-    print(f"Collected {len(raw_results)} total items. Committing to Postgres...")
+    print(f"Collected {len(raw_results)} total items. Checking for duplicates...")
 
+    inserted = 0
     for item in raw_results:
+        ext_id = (item.get("external_id") or "").strip() or None
+
+        if ext_id:
+            existing = db.query(RawReview).filter(
+                RawReview.brand_id == brand_id,
+                RawReview.external_id == ext_id
+            ).first()
+            if existing:
+                continue
+
+        src_ts = parse_source_timestamp(item.get("source_timestamp"))
+
         db_review = RawReview(
-            brand_id=brand.id,
+            brand_id=brand_id,
             source=item["source"],
-            text=item["text"][:10000], # Secure boundary for overly long scraped text
+            external_id=ext_id,
+            text=item["text"][:10000],
             author=item["author"],
             url=item["url"],
-            published_date=parse_published_date(item.get("published_date"))
+            source_timestamp=src_ts,
+            sentiment_processed=False
         )
         db.add(db_review)
+        inserted += 1
 
     db.commit()
-    print("Database sync completed.")
-    
-    # Trigger the Deep Learning pipeline instantly on the new data
-    print("Handing off to NLP Orchestrator...")
-    process_reviews_for_brand(brand.id, db)
-    
-    return True
+    print(f"Database sync completed. {inserted} new rows inserted (duplicates skipped).")
+    return inserted

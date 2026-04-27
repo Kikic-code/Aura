@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Text, DateTime, Float, Boolean, ForeignKey
+from sqlalchemy import Column, Integer, String, Text, DateTime, Float, Boolean, ForeignKey, UniqueConstraint
 from sqlalchemy.types import JSON
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
@@ -52,15 +52,21 @@ class Brand(Base):
 
 class RawReview(Base):
     __tablename__ = "raw_reviews"
+    __table_args__ = (
+        UniqueConstraint("brand_id", "external_id", name="uix_brand_external_id"),
+    )
     id = Column(Integer, primary_key=True, index=True)
     brand_id = Column(Integer, ForeignKey("brands.id"))
-    source = Column(String(100)) # youtube, reddit, etc
+    source = Column(String(100))
+    external_id = Column(String(512), nullable=True, index=True)
     text = Column(Text)
     author = Column(String(255))
     url = Column(String(1024))
-    published_date = Column(DateTime(timezone=True))
-    scraped_at = Column(DateTime(timezone=True), server_default=func.now())
-    
+    published_date = Column(DateTime(timezone=True), nullable=True)
+    source_timestamp = Column(DateTime(timezone=True), nullable=True)
+    discovered_at = Column(DateTime(timezone=True), server_default=func.now())
+    sentiment_processed = Column(Boolean, default=False, nullable=False)
+
     brand = relationship("Brand", back_populates="reviews")
 
 

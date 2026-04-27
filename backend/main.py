@@ -26,10 +26,44 @@ def startup_event():
     with engine.begin() as connection:
         connection.execute(text("ALTER TABLE users ALTER COLUMN google_id DROP NOT NULL"))
         connection.execute(text("ALTER TABLE email_otp_codes ADD COLUMN IF NOT EXISTS request_ip VARCHAR(64)"))
+        connection.execute(text("ALTER TABLE raw_reviews ADD COLUMN IF NOT EXISTS external_id VARCHAR(512)"))
+        connection.execute(text("ALTER TABLE raw_reviews ADD COLUMN IF NOT EXISTS source_timestamp TIMESTAMPTZ"))
+        connection.execute(text("ALTER TABLE raw_reviews ADD COLUMN IF NOT EXISTS sentiment_processed BOOLEAN NOT NULL DEFAULT FALSE"))
+        connection.execute(text("""
+            DO $$ BEGIN
+                IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='raw_reviews' AND column_name='scraped_at') THEN
+                    IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='raw_reviews' AND column_name='discovered_at') THEN
+                        -- Both exist due to previous failed run: copy data and drop old
+                        UPDATE raw_reviews SET discovered_at = scraped_at WHERE discovered_at IS NULL;
+                        ALTER TABLE raw_reviews DROP COLUMN scraped_at;
+                    ELSE
+                        -- Normal rename
+                        ALTER TABLE raw_reviews RENAME COLUMN scraped_at TO discovered_at;
+                    END IF;
+                ELSE
+                    -- Fresh setup or already migrated
+                    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='raw_reviews' AND column_name='discovered_at') THEN
+                        ALTER TABLE raw_reviews ADD COLUMN discovered_at TIMESTAMPTZ DEFAULT NOW();
+                    END IF;
+                END IF;
+            END $$;
+        """))
+        connection.execute(text("""
+            CREATE UNIQUE INDEX IF NOT EXISTS uix_brand_external
+            ON raw_reviews(brand_id, external_id)
+            WHERE external_id IS NOT NULL;
+        """))
 
 # Include Routers
 app.include_router(auth.router)
 app.include_router(brands.router)
+
+import nlp.worker
+
+@app.on_event("shutdown")
+def shutdown_event():
+    print("Server shutting down. Halting NLP worker...")
+    nlp.worker.is_shutting_down = True
 
 @app.get("/")
 def root():

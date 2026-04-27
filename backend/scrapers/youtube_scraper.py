@@ -55,7 +55,8 @@ def scrape_youtube(brand_name, keywords, industry=None):
                     "text": snippet.get("textDisplay", ""),
                     "author": snippet.get("authorDisplayName", "Unknown"),
                     "url": f"https://www.youtube.com/watch?v={video_id}",
-                    "published_date": snippet.get("publishedAt", "")
+                    "source_timestamp": snippet.get("publishedAt", ""),
+                    "external_id": item["snippet"]["topLevelComment"]["id"]
                 })
         except Exception as e:
             print("YouTube Comment Fetch Error:", e)

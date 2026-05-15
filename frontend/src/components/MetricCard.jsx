@@ -10,7 +10,7 @@ function MetricCard({ title, value, unit, change, icon, color }) {
           <span className="value">{value}</span>
           {unit && <span className="unit">{unit}</span>}
         </div>
-        {change && (
+        {change !== undefined && change !== null && change !== 0 && (
           <p className={`metric-change ${change > 0 ? 'positive' : 'negative'}`}>
             {change > 0 ? '📈' : '📉'} {Math.abs(change)}% vs last week
           </p>

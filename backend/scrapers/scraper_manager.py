@@ -6,6 +6,7 @@ from scrapers.rss_scraper import scrape_rss
 from models import Brand, RawReview
 from dateutil import parser as date_parser
 from datetime import datetime, timezone
+import hashlib
 
 
 def parse_source_timestamp(date_str):
@@ -22,6 +23,25 @@ def parse_source_timestamp(date_str):
     except Exception as e:
         print(f"Timestamp Parse Error: {e}")
         return None
+
+
+def safe_text(value, max_len):
+    if value is None:
+        return None
+    text = str(value).strip()
+    return text[:max_len] if len(text) > max_len else text
+
+
+def normalize_external_id(value):
+    if value is None:
+        return None
+    external_id = str(value).strip()
+    if not external_id:
+        return None
+    if len(external_id) <= 512:
+        return external_id
+    digest = hashlib.sha256(external_id.encode('utf-8')).hexdigest()
+    return f"hash:{digest}"
 
 
 def run_scrape_only(brand_id: int, db: Session):
@@ -58,7 +78,7 @@ def run_scrape_only(brand_id: int, db: Session):
 
     inserted = 0
     for item in raw_results:
-        ext_id = (item.get("external_id") or "").strip() or None
+        ext_id = normalize_external_id(item.get("external_id"))
 
         if ext_id:
             existing = db.query(RawReview).filter(
@@ -72,11 +92,11 @@ def run_scrape_only(brand_id: int, db: Session):
 
         db_review = RawReview(
             brand_id=brand_id,
-            source=item["source"],
+            source=safe_text(item.get("source"), 100),
             external_id=ext_id,
-            text=item["text"][:10000],
-            author=item["author"],
-            url=item["url"],
+            text=safe_text(item.get("text"), 10000) or "",
+            author=safe_text(item.get("author"), 255),
+            url=safe_text(item.get("url"), 1024),
             source_timestamp=src_ts,
             sentiment_processed=False
         )

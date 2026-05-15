@@ -141,7 +141,7 @@ function Alerts() {
                 </div>
 
                 <div className="spike-chart-box">
-                  <h3>7-Day Sentiment Trend</h3>
+                  <h3>30-Day Sentiment Trend</h3>
                   <ResponsiveContainer width="100%" height={200}>
                     <LineChart data={selectedAlert.chartData || []}>
                       <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />

@@ -711,6 +711,26 @@ def get_brand_alerts(
     alerts_query = db.query(Alert).filter(Alert.brand_id == brand_id).order_by(Alert.triggered_at.desc()).all()
     results = []
     
+    days = 30
+    cutoff_date = datetime.utcnow().date() - timedelta(days=days - 1)
+    review_date_expr = cast(func.coalesce(RawReview.source_timestamp, RawReview.discovered_at), Date)
+
+    sentiment_timeline_rows = db.query(
+        review_date_expr.label('d'),
+        func.avg(SentimentResult.score)
+    ).join(SentimentResult, RawReview.id == SentimentResult.review_id).filter(
+        RawReview.brand_id == brand_id,
+        review_date_expr >= cutoff_date
+    ).group_by('d').order_by('d').all()
+
+    chart_data = [
+        {
+            "day": row[0].strftime("%b %d"),
+            "score": round(((row[1] + 1) / 2) * 100, 2)
+        }
+        for row in sentiment_timeline_rows if row[0]
+    ]
+
     for a in alerts_query:
         # fetch the ai suggestion if generated
         ai_sug = db.query(AiSuggestion).filter(AiSuggestion.alert_id == a.id).first()
@@ -730,7 +750,7 @@ def get_brand_alerts(
             "resolved": a.resolved,
             "summary": f"Statistical variance anomaly registered across aggregated streams.",
             "suggestions": sug_arr,
-            "chartData": [] # We could hydrate this with the exact rolling data, but empty array maintains stability
+            "chartData": chart_data
         })
 
     return results

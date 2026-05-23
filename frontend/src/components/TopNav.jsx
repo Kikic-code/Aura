@@ -1,13 +1,20 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import '../styles/topnav.css';
+import clickSoundFile from '../../assets/mixkit-modern-technology-select-3124.wav';
 
 function TopNav() {
   const navigate = useNavigate();
   const [user] = useState(JSON.parse(localStorage.getItem('user') || '{}'));
   const userInitial = (user?.name || 'U').trim().charAt(0).toUpperCase();
 
+  const playSound = () => {
+    const audio = new Audio(clickSoundFile);
+    audio.play().catch(e => console.log('Audio play failed:', e));
+  };
+
   const handleLogout = () => {
+    playSound();
     localStorage.removeItem('auth_token');
     localStorage.removeItem('user');
     navigate('/');
@@ -38,7 +45,10 @@ function TopNav() {
             <button
               key={link.path}
               className={`nav-pill ${isActive ? 'active' : ''}`}
-              onClick={() => navigate(link.path)}
+              onClick={() => {
+                playSound();
+                navigate(link.path);
+              }}
             >
               {link.label}
             </button>
@@ -48,15 +58,15 @@ function TopNav() {
 
       {/* Right Controls - Unified Pill */}
       <div className="topnav-right-pill">
-        <button className="icon-btn" title="Search">
+        <button className="icon-btn" title="Search" onClick={playSound}>
           <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
         </button>
         
-        <button className="icon-btn" title="Info">
+        <button className="icon-btn" title="Info" onClick={playSound}>
           <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
         </button>
 
-        <div className="user-profile-group" onClick={() => navigate('/profile')}>
+        <div className="user-profile-group" onClick={() => { playSound(); navigate('/profile'); }}>
           {user?.picture ? (
             <img src={user.picture} alt={user.name || 'User'} className="user-avatar" />
           ) : (

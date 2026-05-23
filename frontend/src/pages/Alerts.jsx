@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceDot } from 'recharts';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import TopNav from '../components/TopNav';
+import { ScrollTypewriter } from '../components/ScrollTypewriter';
 import '../styles/alerts.css';
 
 const API_BASE_URL = 'http://127.0.0.1:8000';
@@ -88,7 +89,7 @@ function Alerts() {
           {/* Left Panel: Alert List */}
           <div className="alerts-list-panel">
              <div className="alerts-list-header">
-               <h2>Triggered Alerts</h2>
+               <h2 style={{minHeight: '32px'}}><ScrollTypewriter text="Triggered Alerts" speed={40} /></h2>
                <div className="filter-tabs">
                  {['All', 'Unresolved', 'Resolved'].map(tab => (
                    <button 
@@ -141,7 +142,7 @@ function Alerts() {
                 </div>
 
                 <div className="spike-chart-box">
-                  <h3>30-Day Sentiment Trend</h3>
+                  <h3 style={{minHeight: '28px'}}><ScrollTypewriter text="30-Day Sentiment Trend" speed={40} /></h3>
                   <ResponsiveContainer width="100%" height={200}>
                     <LineChart data={selectedAlert.chartData || []}>
                       <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
@@ -160,12 +161,12 @@ function Alerts() {
                 </div>
 
                 <div className="summary-box">
-                  <h3>Situation Summary</h3>
+                  <h3 style={{minHeight: '28px'}}><ScrollTypewriter text="Situation Summary" speed={40} /></h3>
                   <p>{selectedAlert.summary}</p>
                 </div>
 
                 <div className="ai-suggestion-box">
-                  <h3>✨ AI Suggested Response</h3>
+                  <h3 style={{minHeight: '28px'}}><ScrollTypewriter text="✨ AI Suggested Response" speed={40} /></h3>
                   <ul>
                     {selectedAlert.suggestions.map((suggestion, idx) => (
                       <li key={idx}>{suggestion}</li>

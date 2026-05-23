@@ -4,6 +4,7 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer 
 } from 'recharts';
 import TopNav from '../components/TopNav';
+import { ScrollTypewriter } from '../components/ScrollTypewriter';
 import '../styles/compare.css';
 
 const API_BASE_URL = 'http://127.0.0.1:8000';
@@ -108,7 +109,7 @@ function Compare() {
       <main className="dashboard-main compare-main">
         <div className="dashboard-header">
            <div className="header-left">
-             <h1>Compare Against Competitors</h1>
+             <h1 style={{minHeight: '36px'}}><ScrollTypewriter text="Compare Against Competitors" speed={40} /></h1>
              <p>Head-to-head sentiment analysis using your saved competitor list</p>
            </div>
            
@@ -192,7 +193,7 @@ function Compare() {
         <div className="charts-row">
            {/* Radar Chart */}
            <div className="compare-chart-card radar-card">
-              <h3>Competency Radar</h3>
+              <h3 style={{minHeight: '28px'}}><ScrollTypewriter text="Competency Radar" speed={40} /></h3>
               <ResponsiveContainer width="100%" height={350}>
                 <RadarChart cx="50%" cy="50%" outerRadius="70%" data={radarData}>
                   <PolarGrid stroke="rgba(255,255,255,0.2)" />
@@ -208,7 +209,7 @@ function Compare() {
 
            {/* Timeline Comparison */}
            <div className="compare-chart-card timeline-card">
-              <h3>Sentiment Timeline Comparison</h3>
+              <h3 style={{minHeight: '28px'}}><ScrollTypewriter text="Sentiment Timeline Comparison" speed={40} /></h3>
               <ResponsiveContainer width="100%" height={350}>
                  <LineChart data={timelineData}>
                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
@@ -225,7 +226,7 @@ function Compare() {
 
         {/* Row 4: Aspect Comparison Table */}
         <div className="compare-table-card">
-           <h3>Head-to-Head Aspects</h3>
+           <h3 style={{minHeight: '28px'}}><ScrollTypewriter text="Head-to-Head Aspects" speed={40} /></h3>
            <div className="table-container">
              <table className="compare-table">
                <thead>

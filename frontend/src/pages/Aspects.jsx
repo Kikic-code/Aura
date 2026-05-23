@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import TopNav from '../components/TopNav';
+import { ScrollTypewriter } from '../components/ScrollTypewriter';
 import '../styles/aspects.css';
 
 const API_BASE_URL = 'http://127.0.0.1:8000';
@@ -83,14 +84,14 @@ function Aspects() {
         <div className="dashboard-content">
           <div className="dashboard-header" style={{ padding: 0, borderBottom: 'none' }}>
             <div className="header-left">
-              <h1>Aspect Analysis</h1>
+              <h1 style={{minHeight: '36px'}}><ScrollTypewriter text="Aspect Analysis" speed={40} /></h1>
               <p>Drill down into product features driving sentiment</p>
             </div>
           </div>
 
           {/* Heatmap Row */}
           <div className="aspect-card heatmap-card" style={{ flexShrink: 0 }}>
-          <h3>Aspect Sentiment Heatmap</h3>
+          <h3 style={{minHeight: '28px'}}><ScrollTypewriter text="Aspect Sentiment Heatmap" speed={40} /></h3>
           <div className="table-container">
             <table className="heatmap-table">
               <thead>
@@ -124,7 +125,7 @@ function Aspects() {
 
           {/* Bar Chart Row */}
           <div className="aspect-card bar-chart-card" style={{ flexShrink: 0 }}>
-          <h3>Aspect Detail Comparison</h3>
+          <h3 style={{minHeight: '28px'}}><ScrollTypewriter text="Aspect Detail Comparison" speed={40} /></h3>
           <p className="chart-subtitle">Click a bar to filter reviews below</p>
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={aspectDistribution} onClick={(data) => {

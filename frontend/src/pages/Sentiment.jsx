@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { AreaChart, Area, PieChart, Pie, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid, Legend } from 'recharts';
 import TopNav from '../components/TopNav';
+import { ScrollTypewriter } from '../components/ScrollTypewriter';
 import '../styles/sentiment.css';
 
 const API_BASE_URL = 'http://127.0.0.1:8000';
@@ -98,7 +99,7 @@ function Sentiment() {
         {/* Charts Row */}
         <div className="charts-row">
           <div className="chart-card pie-chart-card">
-            <h3>Sentiment Distribution</h3>
+            <h3 style={{minHeight: '28px'}}><ScrollTypewriter text="Sentiment Distribution" speed={40} /></h3>
              <ResponsiveContainer width="100%" height={250}>
                 <PieChart>
                   <Pie
@@ -122,7 +123,7 @@ function Sentiment() {
           </div>
 
           <div className="chart-card area-chart-card">
-            <h3>Polarity Score Timeline</h3>
+            <h3 style={{minHeight: '28px'}}><ScrollTypewriter text="Polarity Score Timeline" speed={40} /></h3>
             <ResponsiveContainer width="100%" height={250}>
               <AreaChart data={polarityData}>
                 <defs>
@@ -145,7 +146,7 @@ function Sentiment() {
         {/* Reviews Table Row */}
         <div className="reviews-section">
           <div className="reviews-header">
-            <h3>Recent Reviews</h3>
+            <h3 style={{minHeight: '28px'}}><ScrollTypewriter text="Recent Reviews" speed={40} /></h3>
             <input 
               type="text" 
               placeholder="Search reviews..." 
@@ -217,7 +218,7 @@ function Sentiment() {
         <div className="slide-over-overlay" onClick={() => setSelectedReview(null)}>
           <div className="slide-over-panel" onClick={e => e.stopPropagation()}>
             <div className="panel-header">
-              <h3>Review Details</h3>
+              <h3 style={{minHeight: '28px'}}><ScrollTypewriter text="Review Details" speed={40} /></h3>
               <button className="close-btn" onClick={() => setSelectedReview(null)}>×</button>
             </div>
             <div className="panel-content">

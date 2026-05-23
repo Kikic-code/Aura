@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import TopNav from '../components/TopNav';
+import { ScrollTypewriter } from '../components/ScrollTypewriter';
 import { X } from 'lucide-react';
 import '../styles/business-info.css';
 
@@ -183,7 +185,7 @@ function BusinessInfo() {
           <div className="binfo-container">
           <div className="binfo-header">
             <div>
-              <h1>Business Information</h1>
+              <h1 style={{minHeight: '36px'}}><ScrollTypewriter text="Business Information" speed={40} /></h1>
               <p>Review and configure the base parameters for sentiment tracking.</p>
             </div>
             <button 
@@ -195,7 +197,7 @@ function BusinessInfo() {
           </div>
 
           <div className="binfo-card">
-            <h2>General Details</h2>
+            <h2 style={{minHeight: '32px'}}><ScrollTypewriter text="General Details" speed={40} /></h2>
             <div className="binfo-grid">
               <div className="binfo-field">
                 <label>Business / Brand Name</label>
@@ -251,7 +253,7 @@ function BusinessInfo() {
           </div>
 
           <div className="binfo-card">
-            <h2>Tracking Taxonomy</h2>
+            <h2 style={{minHeight: '32px'}}><ScrollTypewriter text="Tracking Taxonomy" speed={40} /></h2>
             <div className="binfo-grid">
               
               <div className="binfo-field full-row">
@@ -313,7 +315,7 @@ function BusinessInfo() {
 
           <div className="binfo-card">
             <div className="collection-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-              <h2>Data Collection Sources</h2>
+              <h2 style={{minHeight: '32px'}}><ScrollTypewriter text="Data Collection Sources" speed={40} /></h2>
               {!editMode && (
                 <button 
                   className="btn-primary" 

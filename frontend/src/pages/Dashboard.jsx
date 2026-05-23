@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import TopNav from '../components/TopNav';
+import { ScrollTypewriter } from '../components/ScrollTypewriter';
 import '../styles/dashboard.css';
 
 const API_BASE_URL = 'http://127.0.0.1:8000';
@@ -210,8 +211,12 @@ function Dashboard() {
             {/* Hero Header */}
             <div className="dash-hero-header">
               <div>
-                <h1 className="dash-hero-title">Sentiment Overview</h1>
-                <p className="dash-hero-subtitle">Real-time analysis and insights</p>
+                <h1 className="dash-hero-title" style={{minHeight: "48px"}}>
+                  <ScrollTypewriter text="Sentiment Overview" speed={50} />
+                </h1>
+                <p className="dash-hero-subtitle" style={{minHeight: "24px"}}>
+                  <ScrollTypewriter text="Real-time analysis and insights" speed={30} />
+                </p>
               </div>
               <div className="dash-controls">
                 <select className="pill-select" value={dateRange} onChange={(e) => setDateRange(e.target.value)}>
@@ -227,7 +232,7 @@ function Dashboard() {
             {/* Main Chart */}
             <div className="dash-card main-chart-card">
               <div className="chart-header">
-                <h3>Sentiment Timeline</h3>
+                <h3 style={{minHeight: "28px"}}><ScrollTypewriter text="Sentiment Timeline" speed={40} /></h3>
                 <div className="chart-tabs">
                   <button className="chart-tab active">All Sources</button>
                   <button className="chart-tab">YouTube</button>
@@ -268,7 +273,7 @@ function Dashboard() {
             <div className="bottom-widgets">
               <div className="dash-card widget-card">
                 <div className="chart-header">
-                  <h3>Emotion Breakdown</h3>
+                  <h3 style={{minHeight: "28px"}}><ScrollTypewriter text="Emotion Breakdown" speed={40} /></h3>
                 </div>
                 <ResponsiveContainer width="100%" height={200}>
                   <BarChart data={emotionData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
@@ -282,7 +287,7 @@ function Dashboard() {
               </div>
               <div className="dash-card widget-card" style={{ display: 'flex', flexDirection: 'column' }}>
                 <div className="chart-header">
-                  <h3>Model Playground</h3>
+                  <h3 style={{minHeight: "28px"}}><ScrollTypewriter text="Model Playground" speed={40} /></h3>
                 </div>
                 <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '12px' }}>
                   <textarea 
@@ -387,7 +392,7 @@ function Dashboard() {
             {/* Recent Activity / Alerts */}
             <div className="dash-card activity-card">
               <div className="activity-header">
-                <h3>Recent Alerts</h3>
+                <h3 style={{minHeight: "28px"}}><ScrollTypewriter text="Recent Alerts" speed={40} /></h3>
                 <a href="/alerts" style={{ color: 'var(--color-primary)', fontSize: '0.85rem', textDecoration: 'none' }}>View all ↗</a>
               </div>
               <div className="activity-list">

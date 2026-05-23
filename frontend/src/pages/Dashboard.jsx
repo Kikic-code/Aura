@@ -18,6 +18,12 @@ function Dashboard() {
   const [workerProgress, setWorkerProgress] = useState({ total: 0, processed: 0, pending: 0, percent: 0, eta: '' });
   const [isAnalysisOnly, setIsAnalysisOnly] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  
+  // Playground States
+  const [testInput, setTestInput] = useState('');
+  const [testResult, setTestResult] = useState(null);
+  const [isTesting, setIsTesting] = useState(false);
+
   const startTime = useRef(Date.now());
   const lastProcessed = useRef(0);
 
@@ -87,6 +93,31 @@ function Dashboard() {
     }).catch(err => console.error(err));
     
   }, [activeBrandId, dateRange, refreshKey]);
+
+  const handleTestModel = async () => {
+    if (!testInput.trim()) return;
+    const token = localStorage.getItem('auth_token');
+    setIsTesting(true);
+    setTestResult(null);
+    try {
+      const response = await fetch(`${API_BASE_URL}/brands/playground/test`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ text: testInput })
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setTestResult(data);
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setIsTesting(false);
+    }
+  };
 
   const handleRunAnalysisOnly = async () => {
     const token = localStorage.getItem('auth_token');
@@ -233,11 +264,54 @@ function Dashboard() {
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-              <div className="dash-card widget-card" style={{ justifyContent: 'center', alignItems: 'center' }}>
-                <div style={{ textAlign: 'center', color: 'var(--color-muted)' }}>
-                  <div style={{ fontSize: '3rem', marginBottom: '8px' }}>🤖</div>
-                  <h3 style={{ margin: '0 0 8px 0', color: '#fff', fontFamily: 'Rajdhani', fontSize: '1.2rem' }}>AI Insights</h3>
-                  <p style={{ fontSize: '0.85rem', margin: 0 }}>Select a data point to generate specific AI recommendations.</p>
+              <div className="dash-card widget-card" style={{ display: 'flex', flexDirection: 'column' }}>
+                <div className="chart-header">
+                  <h3>Model Playground</h3>
+                </div>
+                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <textarea 
+                    value={testInput}
+                    onChange={(e) => setTestInput(e.target.value)}
+                    placeholder="Type a sentence to test the AI model..."
+                    style={{
+                      flex: 1,
+                      background: 'rgba(14,165,233,0.05)',
+                      border: '1px solid rgba(14,165,233,0.2)',
+                      borderRadius: '12px',
+                      padding: '12px',
+                      color: '#fff',
+                      resize: 'none',
+                      fontFamily: 'var(--font-family-body)',
+                      fontSize: '0.85rem'
+                    }}
+                  />
+                  <button 
+                    onClick={handleTestModel}
+                    disabled={isTesting || !testInput.trim()}
+                    className="pill-btn primary"
+                    style={{ alignSelf: 'flex-start' }}
+                  >
+                    {isTesting ? 'Analyzing...' : 'Test Sentence'}
+                  </button>
+                  
+                  {testResult && (
+                    <div style={{
+                      marginTop: '8px',
+                      padding: '12px',
+                      background: 'rgba(34, 197, 94, 0.05)',
+                      border: '1px solid rgba(34, 197, 94, 0.2)',
+                      borderRadius: '12px',
+                      fontSize: '0.8rem',
+                      color: 'var(--color-muted)'
+                    }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+                        <span style={{ color: testResult.sentiment.label === 'positive' ? '#4ade80' : testResult.sentiment.label === 'negative' ? '#f87171' : '#38bdf8', fontWeight: 600, textTransform: 'uppercase' }}>
+                          {testResult.sentiment.label} ({Math.round(testResult.sentiment.confidence * 100)}%)
+                        </span>
+                      </div>
+                      <p style={{ margin: 0, color: '#fff', lineHeight: 1.4 }}>{testResult.summary}</p>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

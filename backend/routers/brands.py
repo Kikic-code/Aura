@@ -11,8 +11,38 @@ from auth import get_current_user
 from scrapers.scraper_manager import run_scrape_only
 from nlp.worker import run_ai_worker, active_workers
 import threading
+from pydantic import BaseModel
+from nlp.sentiment_model import analyze_sentiment
+from nlp.emotion_model import analyze_emotion
+
+class PlaygroundRequest(BaseModel):
+    text: str
 
 router = APIRouter(prefix="/brands", tags=["brands"])
+
+@router.post("/playground/test")
+def test_model_playground(
+    req: PlaygroundRequest,
+    current_user: User = Depends(get_current_user)
+):
+    if not req.text.strip():
+        raise HTTPException(400, "Text is required")
+        
+    sentiment = analyze_sentiment(req.text)
+    emotions = analyze_emotion(req.text)
+    
+    top_emotion_label = "neutral"
+    if emotions:
+        # Exclude 'label' or 'score' if they leaked in, though emotion_model returns specific keys
+        top_emotion_label = max(emotions.items(), key=lambda x: x[1])[0]
+        
+    summary = f"This sentence expresses a {sentiment['label']} sentiment, driven primarily by feelings of {top_emotion_label}."
+    
+    return {
+        "sentiment": sentiment,
+        "emotions": emotions,
+        "summary": summary
+    }
 
 @router.post("", response_model=BrandRead)
 def create_brand(

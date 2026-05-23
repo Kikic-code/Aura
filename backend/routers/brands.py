@@ -557,7 +557,6 @@ def get_dashboard_metrics(
 def get_sentiment_metrics(
     brand_id: int,
     source: str = Query(default="all"),
-    date_range: str = Query(default="30d"),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=10, ge=1, le=100),
     current_user: User = Depends(get_current_user),
@@ -566,9 +565,6 @@ def get_sentiment_metrics(
     brand = db.query(Brand).filter(Brand.id == brand_id, Brand.user_id == current_user.id).first()
     if not brand: raise HTTPException(404)
     source_filter = normalize_source_filter(source)
-    days = parse_date_range(date_range)
-    cutoff_date = compute_date_cutoff(days)
-    review_date_expr = cast(func.coalesce(RawReview.source_timestamp, RawReview.discovered_at), Date)
 
     # Always provide a stable source list for UI filter chips.
     selected_sources = []
@@ -592,15 +588,14 @@ def get_sentiment_metrics(
         if label not in source_filters:
             source_filters.append(label)
 
+    # No date filter — return ALL processed data
     sentiment_results_query = db.query(SentimentResult).join(
         RawReview, RawReview.id == SentimentResult.review_id
     ).filter(
-        SentimentResult.brand_id == brand.id,
-        review_date_expr >= cutoff_date
+        SentimentResult.brand_id == brand.id
     )
     joined_query = db.query(RawReview, SentimentResult).join(SentimentResult).filter(
-        RawReview.brand_id == brand.id,
-        review_date_expr >= cutoff_date
+        RawReview.brand_id == brand.id
     )
 
     if source_filter != "all":
@@ -621,11 +616,11 @@ def get_sentiment_metrics(
             {"name": "Negative", "value": round((d_dict.get('negative', 0)/tot)*100), "color": "#ef4444"}
         ]
 
-    # Polarity Chart
+    # Polarity Chart — group by date, show up to 30 points
     polarity_query = joined_query.with_entities(
         cast(func.coalesce(RawReview.source_timestamp, RawReview.discovered_at), Date).label('d'),
         func.avg(SentimentResult.score)
-    ).group_by('d').order_by('d').limit(15).all()
+    ).group_by('d').order_by('d').limit(30).all()
 
     polarityData = [{"date": row[0].strftime("%b %d") if row[0] else "", "score": round(row[1], 2)} for row in polarity_query]
 
@@ -739,17 +734,16 @@ def get_brand_alerts(
     alerts_query = db.query(Alert).filter(Alert.brand_id == brand_id).order_by(Alert.triggered_at.desc()).all()
     results = []
     
-    days = 30
-    cutoff_date = datetime.utcnow().date() - timedelta(days=days - 1)
+    # No date filter — show full sentiment timeline across all processed data
     review_date_expr = cast(func.coalesce(RawReview.source_timestamp, RawReview.discovered_at), Date)
+
 
     sentiment_timeline_rows = db.query(
         review_date_expr.label('d'),
         func.avg(SentimentResult.score)
     ).join(SentimentResult, RawReview.id == SentimentResult.review_id).filter(
-        RawReview.brand_id == brand_id,
-        review_date_expr >= cutoff_date
-    ).group_by('d').order_by('d').all()
+        RawReview.brand_id == brand_id
+    ).group_by('d').order_by('d').limit(60).all()
 
     chart_data = [
         {

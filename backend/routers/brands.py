@@ -382,6 +382,34 @@ def collect_brand_data(
     }
 
 
+@router.post("/{brand_id}/process")
+def process_brand_data(
+    brand_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    brand = db.query(Brand).filter(Brand.id == brand_id, Brand.user_id == current_user.id).first()
+    if not brand:
+        raise HTTPException(status_code=404, detail="Brand not found")
+
+    if brand_id in active_workers:
+        raise HTTPException(status_code=409, detail="AI worker already running for this brand. Check /worker_progress.")
+
+    pending_count = db.query(RawReview).filter(
+        RawReview.brand_id == brand_id,
+        RawReview.sentiment_processed == False
+    ).count()
+
+    thread = threading.Thread(target=run_ai_worker, args=(brand_id,))
+    thread.daemon = True
+    thread.start()
+
+    return {
+        "message": f"Analysis started for existing scraped data on {brand.name}.",
+        "queued": pending_count
+    }
+
+
 @router.get("/{brand_id}/worker_progress")
 def get_worker_progress(
     brand_id: int,

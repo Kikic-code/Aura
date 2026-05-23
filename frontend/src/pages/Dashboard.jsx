@@ -17,6 +17,7 @@ function Dashboard() {
   const [recentAlerts, setRecentAlerts] = useState([]);
   const [metrics, setMetrics] = useState({ totalReviews: 0, alertCount: 0, positiveSentiment: "0%", negativeSentiment: "0%" });
   const [workerProgress, setWorkerProgress] = useState({ total: 0, processed: 0, pending: 0, percent: 0, eta: '' });
+  const [isAnalysisOnly, setIsAnalysisOnly] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const startTime = useRef(Date.now());
   const lastProcessed = useRef(0);
@@ -90,6 +91,36 @@ function Dashboard() {
     }).catch(err => console.error(err));
     
   }, [activeBrandId, dateRange, refreshKey]);
+
+  const handleRunAnalysisOnly = async () => {
+    const token = localStorage.getItem('auth_token');
+    if (!token || !activeBrandId) return;
+
+    setIsAnalysisOnly(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/brands/${activeBrandId}/process`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(errorText || 'Failed to queue analysis-only run');
+      }
+
+      const data = await response.json();
+      alert(`Analysis queued. ${data.queued} unprocessed rows will be handled.`);
+      setRefreshKey(prev => prev + 1);
+    } catch (error) {
+      console.error(error);
+      alert('Failed to queue analysis-only run.');
+    } finally {
+      setIsAnalysisOnly(false);
+    }
+  };
 
   // Worker Progress Polling
   useEffect(() => {
@@ -172,6 +203,24 @@ function Dashboard() {
                 </button>
               ))}
             </div>
+
+            <button
+              className="run-analysis-btn"
+              disabled={isAnalysisOnly || !activeBrandId}
+              onClick={handleRunAnalysisOnly}
+              style={{
+                marginLeft: '16px',
+                padding: '10px 18px',
+                borderRadius: '12px',
+                border: 'none',
+                cursor: isAnalysisOnly ? 'not-allowed' : 'pointer',
+                background: '#2563eb',
+                color: '#fff',
+                fontWeight: 600
+              }}
+            >
+              {isAnalysisOnly ? 'Queueing Analysis...' : 'Analyze Existing Data'}
+            </button>
           </div>
         </div>
 

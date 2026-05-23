@@ -11,10 +11,11 @@
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  background: var(--color-navy);
-  padding: var(--space-2) var(--space-4);
+  background: rgba(6, 21, 41, 0.7);
+  padding: var(--space-4) var(--space-6);
   border-radius: var(--radius-md);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  border: var(--border-blue);
+  backdrop-filter: blur(10px);
 }
 
 .selector-group {
@@ -29,37 +30,44 @@
   border-radius: 50%;
 }
 
-.brand-a-swatch { background-color: #3b82f6; } /* Blue */
-.brand-b-swatch { background-color: #14b8a6; } /* Teal */
+.brand-a-swatch { background-color: #0ea5e9; }
+.brand-b-swatch { background-color: #38bdf8; }
 
 .vs-badge {
+  font-family: 'Rajdhani', sans-serif;
   color: var(--color-muted);
   font-weight: 700;
   font-size: 0.8rem;
-  background: var(--color-dark-navy);
-  padding: 4px 8px;
+  letter-spacing: 0.1em;
+  background: rgba(3, 12, 26, 0.7);
+  padding: 4px 10px;
   border-radius: var(--radius-sm);
+  border: var(--border-blue);
 }
 
 .selector-group select {
-  background: transparent;
+  background: rgba(6, 21, 41, 0.6);
   color: var(--color-white);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  padding: 8px;
+  border: var(--border-blue);
+  padding: 8px 12px;
   border-radius: var(--radius-sm);
   font-size: var(--font-size-base);
+  font-family: 'Rajdhani', sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.03em;
 }
 
 .selector-group select:focus {
   outline: none;
   border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.15);
 }
 
 .compare-status {
-  background: var(--color-navy);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(6, 21, 41, 0.7);
+  border: var(--border-blue);
   color: var(--color-muted);
-  padding: 10px 14px;
+  padding: 10px 16px;
   border-radius: var(--radius-sm);
 }
 
@@ -76,19 +84,30 @@
 
 .brand-summary-card {
   flex: 1;
-  background: var(--color-navy);
+  background: rgba(6, 21, 41, 0.7);
   border-radius: var(--radius-md);
   padding: var(--space-6);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  border: var(--border-blue);
+  backdrop-filter: blur(10px);
+  transition: all 0.3s ease;
 }
 
-.brand-a-card { border-top: 4px solid #3b82f6; }
-.brand-b-card { border-top: 4px solid #14b8a6; }
+.brand-summary-card:hover {
+  border-color: rgba(14, 165, 233, 0.3);
+  box-shadow: 0 0 20px rgba(14, 165, 233, 0.08);
+}
+
+.brand-a-card { border-top: 3px solid #0ea5e9; }
+.brand-b-card { border-top: 3px solid #38bdf8; }
 
 .brand-summary-card h2 {
+  font-family: 'Rajdhani', sans-serif;
   font-size: var(--font-size-2xl);
+  font-weight: 700;
+  letter-spacing: 0.06em;
   margin-bottom: var(--space-6);
   text-align: center;
+  text-transform: uppercase;
 }
 
 .metric-grid {
@@ -98,23 +117,30 @@
 }
 
 .metric-box {
-  background: var(--color-dark-navy);
+  background: rgba(3, 12, 26, 0.6);
   padding: var(--space-4);
   border-radius: var(--radius-sm);
   text-align: center;
+  border: var(--border-blue);
 }
 
 .metric-box label {
+  font-family: 'Rajdhani', sans-serif;
   color: var(--color-muted);
   font-size: var(--font-size-sm);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   display: block;
   margin-bottom: var(--space-2);
 }
 
 .metric-box .value {
+  font-family: 'Rajdhani', sans-serif;
   font-size: var(--font-size-xl);
-  font-weight: 600;
+  font-weight: 700;
   color: var(--color-white);
+  letter-spacing: 0.03em;
 }
 
 /* Charts */
@@ -125,30 +151,39 @@
 
 .compare-chart-card {
   flex: 1;
-  background: var(--color-navy);
+  background: rgba(6, 21, 41, 0.7);
   border-radius: var(--radius-md);
   padding: var(--space-6);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  border: var(--border-blue);
+  backdrop-filter: blur(10px);
 }
 
 .compare-chart-card h3 {
+  font-family: 'Rajdhani', sans-serif;
   font-size: var(--font-size-lg);
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
   margin-bottom: var(--space-4);
-  font-weight: 500;
+  color: var(--color-white);
 }
 
 /* Compare Table */
 .compare-table-card {
-  background: var(--color-navy);
+  background: rgba(6, 21, 41, 0.7);
   border-radius: var(--radius-md);
   padding: var(--space-6);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  border: var(--border-blue);
+  backdrop-filter: blur(10px);
 }
 
 .compare-table-card h3 {
+  font-family: 'Rajdhani', sans-serif;
   font-size: var(--font-size-lg);
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
   margin-bottom: var(--space-4);
-  font-weight: 500;
 }
 
 .compare-table {
@@ -158,37 +193,45 @@
 }
 
 .compare-table th {
+  font-family: 'Rajdhani', sans-serif;
   color: var(--color-muted);
   padding: 12px 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  font-weight: 500;
+  border-bottom: var(--border-blue);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: var(--font-size-sm);
 }
 
 .compare-table td {
-  padding: 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(14, 165, 233, 0.07);
 }
 
 .aspect-name {
-  font-weight: 500;
+  font-family: 'Rajdhani', sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.03em;
   color: var(--color-white);
 }
 
 .winner-arrow {
-  font-weight: 600;
+  font-family: 'Rajdhani', sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.05em;
   padding: 4px 8px;
   border-radius: 4px;
   font-size: 0.85rem;
 }
 
 .brand-a-color {
-  color: #3b82f6;
-  background: rgba(59, 130, 246, 0.1);
+  color: #0ea5e9;
+  background: rgba(14, 165, 233, 0.12);
 }
 
 .brand-b-color {
-  color: #14b8a6;
-  background: rgba(20, 184, 166, 0.1);
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.12);
 }
 
 .tie {

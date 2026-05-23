@@ -14,12 +14,12 @@ function Sidebar() {
   };
 
   const navLinks = [
-    { label: 'Dashboard', path: '/dashboard', icon: '📊' },
-    { label: 'Sentiment', path: '/sentiment', icon: '😊' },
-    { label: 'Aspects', path: '/aspects', icon: '🔍' },
-    { label: 'Alerts', path: '/alerts', icon: '🚨' },
-    { label: 'Compare', path: '/compare', icon: '⚔️' },
-    { label: 'Business Info', path: '/business-info', icon: '🏢' },
+    { label: 'Dashboard',     path: '/dashboard' },
+    { label: 'Sentiment',     path: '/sentiment' },
+    { label: 'Aspects',       path: '/aspects' },
+    { label: 'Alerts',        path: '/alerts' },
+    { label: 'Compare',       path: '/compare' },
+    { label: 'Business Info', path: '/business-info' },
   ];
 
   return (
@@ -32,16 +32,19 @@ function Sidebar() {
 
       {/* Navigation */}
       <nav className="sidebar-nav">
-        {navLinks.map((link) => (
-          <button
-            key={link.path}
-            className={`nav-link ${window.location.pathname === link.path ? 'active' : ''}`}
-            onClick={() => navigate(link.path)}
-          >
-            <span className="nav-icon">{link.icon}</span>
-            <span className="nav-label">{link.label}</span>
-          </button>
-        ))}
+        {navLinks.map((link) => {
+          const isActive = window.location.pathname === link.path;
+          return (
+            <button
+              key={link.path}
+              className={`nav-link ${isActive ? 'active' : ''}`}
+              onClick={() => navigate(link.path)}
+            >
+              {isActive && <span className="nav-active-marker" aria-hidden="true">■</span>}
+              <span className="nav-label">{link.label}</span>
+            </button>
+          );
+        })}
       </nav>
 
       {/* User Profile */}
@@ -58,7 +61,7 @@ function Sidebar() {
           <p className="user-email">{user.email || 'email@example.com'}</p>
         </div>
         <button className="logout-btn" onClick={handleLogout} title="Logout">
-          🚪
+          ↩
         </button>
       </div>
     </aside>

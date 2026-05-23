@@ -93,16 +93,6 @@ function Sentiment() {
               </button>
             ))}
           </div>
-
-          <div className="header-controls">
-             <select
-                className="brand-selector"
-                value={selectedBrand}
-                onChange={(e) => setSelectedBrand(e.target.value)}
-              >
-                  <option value={selectedBrand}>{selectedBrand}</option>
-              </select>
-          </div>
         </div>
 
         {/* Charts Row */}

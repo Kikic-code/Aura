@@ -565,7 +565,7 @@ def get_dashboard_metrics(
     ).join(SentimentResult, RawReview.id == SentimentResult.review_id).filter(
         RawReview.brand_id == brand_id,
         review_date_expr >= cutoff_date
-    ).group_by('d', SentimentResult.label).all()
+    ).group_by('d', SentimentResult.label).order_by('d').all()
 
     s_dict = {}
     for row in sentiments_by_date:

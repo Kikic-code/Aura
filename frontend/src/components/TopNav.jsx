@@ -3,14 +3,35 @@ import { useNavigate } from 'react-router-dom';
 import '../styles/topnav.css';
 import clickSoundFile from '../../assets/mixkit-modern-technology-select-3124.wav';
 
+// Use Web Audio API for true zero-latency playback
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+let clickBuffer = null;
+
+// Fetch and decode the audio file straight into RAM immediately when the app loads
+fetch(clickSoundFile)
+  .then(res => res.arrayBuffer())
+  .then(data => audioCtx.decodeAudioData(data))
+  .then(buffer => { clickBuffer = buffer; })
+  .catch(err => console.error("Audio load failed:", err));
+
 function TopNav() {
   const navigate = useNavigate();
   const [user] = useState(JSON.parse(localStorage.getItem('user') || '{}'));
   const userInitial = (user?.name || 'U').trim().charAt(0).toUpperCase();
 
   const playSound = () => {
-    const audio = new Audio(clickSoundFile);
-    audio.play().catch(e => console.log('Audio play failed:', e));
+    // Browsers suspend audio contexts until first user interaction; resume if needed
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+    
+    // Play from the pre-decoded RAM buffer
+    if (clickBuffer) {
+      const source = audioCtx.createBufferSource();
+      source.buffer = clickBuffer;
+      source.connect(audioCtx.destination);
+      source.start(0);
+    }
   };
 
   const handleLogout = () => {

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import TopNav from '../components/TopNav';
 import '../styles/dashboard.css';
 
@@ -8,7 +8,7 @@ const API_BASE_URL = 'http://127.0.0.1:8000';
 function Dashboard() {
   const [selectedBrand, setSelectedBrand] = useState('Loading Data...');
   const [activeBrandId, setActiveBrandId] = useState(null);
-  const [dateRange, setDateRange] = useState('7d');
+  const [dateRange, setDateRange] = useState('30d');
 
   // Dynamic Hooks for API
   const [sentimentData, setSentimentData] = useState([]);
@@ -214,8 +214,7 @@ function Dashboard() {
                 <p className="dash-hero-subtitle">Real-time analysis and insights</p>
               </div>
               <div className="dash-controls">
-                <select className="pill-select" value={dateRange} onChange={e => setDateRange(e.target.value)}>
-                  <option value="7d">Last 7 days</option>
+                <select className="pill-select" value={dateRange} onChange={(e) => setDateRange(e.target.value)}>
                   <option value="30d">Last 30 days</option>
                   <option value="90d">Last 90 days</option>
                 </select>
@@ -236,15 +235,32 @@ function Dashboard() {
                 </div>
               </div>
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={sentimentData} margin={{ top: 20, right: 10, left: -20, bottom: 0 }}>
+                <AreaChart data={sentimentData} margin={{ top: 20, right: 10, left: -20, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="colorPos" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#4ade80" stopOpacity={0.4}/>
+                      <stop offset="95%" stopColor="#4ade80" stopOpacity={0}/>
+                    </linearGradient>
+                    <linearGradient id="colorNeg" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#f87171" stopOpacity={0.4}/>
+                      <stop offset="95%" stopColor="#f87171" stopOpacity={0}/>
+                    </linearGradient>
+                    <linearGradient id="colorNeu" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#38bdf8" stopOpacity={0.4}/>
+                      <stop offset="95%" stopColor="#38bdf8" stopOpacity={0}/>
+                    </linearGradient>
+                  </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(14,165,233,0.1)" vertical={false} />
                   <XAxis dataKey="date" stroke="rgba(255,255,255,0.3)" tick={{fontSize: 12}} tickMargin={10} axisLine={false} tickLine={false}/>
                   <YAxis stroke="rgba(255,255,255,0.3)" tick={{fontSize: 12}} axisLine={false} tickLine={false}/>
-                  <Tooltip contentStyle={{ background: 'rgba(6,21,41,0.9)', border: '1px solid rgba(14,165,233,0.3)', borderRadius: '12px' }} />
-                  <Line type="monotone" dataKey="positive" stroke="#4ade80" strokeWidth={3} dot={false} activeDot={{r: 6}} />
-                  <Line type="monotone" dataKey="negative" stroke="#f87171" strokeWidth={3} dot={false} activeDot={{r: 6}} />
-                  <Line type="monotone" dataKey="neutral" stroke="#38bdf8" strokeWidth={3} dot={false} activeDot={{r: 6}} />
-                </LineChart>
+                  <Tooltip 
+                    contentStyle={{ background: 'rgba(6,21,41,0.9)', border: '1px solid rgba(14,165,233,0.3)', borderRadius: '12px', boxShadow: '0 8px 32px rgba(0,0,0,0.4)' }} 
+                    itemStyle={{ fontWeight: 600 }}
+                  />
+                  <Area type="monotone" dataKey="positive" stroke="#4ade80" strokeWidth={3} fillOpacity={1} fill="url(#colorPos)" activeDot={{r: 6, strokeWidth: 0, fill: '#4ade80'}} />
+                  <Area type="monotone" dataKey="negative" stroke="#f87171" strokeWidth={3} fillOpacity={1} fill="url(#colorNeg)" activeDot={{r: 6, strokeWidth: 0, fill: '#f87171'}} />
+                  <Area type="monotone" dataKey="neutral" stroke="#38bdf8" strokeWidth={3} fillOpacity={1} fill="url(#colorNeu)" activeDot={{r: 6, strokeWidth: 0, fill: '#38bdf8'}} />
+                </AreaChart>
               </ResponsiveContainer>
             </div>
 

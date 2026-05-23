@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import Sidebar from '../components/Sidebar';
-import MetricCard from '../components/MetricCard';
+import TopNav from '../components/TopNav';
 import '../styles/dashboard.css';
 
 const API_BASE_URL = 'http://127.0.0.1:8000';
@@ -34,14 +33,13 @@ function Dashboard() {
       setSelectedBrand(data.name || 'Your Brand');
       setActiveBrandId(data.id);
     })
-    .catch(err => console.error("Error fetching primary brand configuration:", err));
+    .catch(err => console.error("Error fetching primary brand:", err));
   }, []);
 
   useEffect(() => {
     const token = localStorage.getItem('auth_token');
     if (!activeBrandId || !token) return;
 
-    // Load trailing AI calculation metrics
     fetch(`${API_BASE_URL}/brands/${activeBrandId}/dashboard_metrics?date_range=${encodeURIComponent(dateRange)}`, {
       headers: { 'Authorization': `Bearer ${token}` }
     })
@@ -49,7 +47,6 @@ function Dashboard() {
     .then(data => {
       setSentimentData(data.sentimentData || []);
       
-      // Keep Recharts strict color mapping on dynamic fill values
       const colorMap = { 'Happy': '#22c55e', 'Angry': '#ef4444', 'Sad': '#3b82f6', 'Fear': '#a855f7', 'Surprise': '#f59e0b' };
       if (data.emotionData) {
         setEmotionData(data.emotionData.map(e => ({...e, fill: colorMap[e.name] || e.fill})));
@@ -71,9 +68,8 @@ function Dashboard() {
         positiveSentiment: `${pos}%`,
         negativeSentiment: `${neg}%`
       });
-    }).catch(err => console.error("Metric aggregation failed:", err));
+    }).catch(err => console.error(err));
     
-    // Load top latest alerts logic
     fetch(`${API_BASE_URL}/brands/${activeBrandId}/alerts`, {
       headers: { 'Authorization': `Bearer ${token}` }
     })
@@ -84,9 +80,9 @@ function Dashboard() {
           id: d.id,
           title: d.title,
           type: 'negative',
-          time: d.date,
+          time: d.date.split(' ')[1] || '00:00', // Just show time for brevity
           badge: d.severity
-        })).slice(0, 3));
+        })).slice(0, 4)); // Show top 4
       }
     }).catch(err => console.error(err));
     
@@ -105,24 +101,16 @@ function Dashboard() {
           'Content-Type': 'application/json'
         }
       });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(errorText || 'Failed to queue analysis-only run');
-      }
-
-      const data = await response.json();
-      alert(`Analysis queued. ${data.queued} unprocessed rows will be handled.`);
+      if (!response.ok) throw new Error();
+      alert(`Analysis queued.`);
       setRefreshKey(prev => prev + 1);
     } catch (error) {
-      console.error(error);
-      alert('Failed to queue analysis-only run.');
+      alert('Failed to queue analysis.');
     } finally {
       setIsAnalysisOnly(false);
     }
   };
 
-  // Worker Progress Polling
   useEffect(() => {
     const token = localStorage.getItem('auth_token');
     if (!activeBrandId || !token) return;
@@ -133,231 +121,206 @@ function Dashboard() {
       })
       .then(res => res.json())
       .then(data => {
-        // ETA calculation
+        if (data.pending === 0 && lastProcessed.current === 0) return; // Ignore if done
+        
         let etaText = '';
         if (data.pending > 0 && data.processed > 0) {
            const elapsedSec = (Date.now() - startTime.current) / 1000;
            const rowsPerSec = data.processed / elapsedSec;
            const etaSec = data.pending / rowsPerSec;
-           if (etaSec > 60) {
-             etaText = `⌚ ~${Math.ceil(etaSec/60)}m left`;
-           } else {
-             etaText = `⌚ ~${Math.ceil(etaSec)}s left`;
-           }
+           etaText = etaSec > 60 ? `⌚ ~${Math.ceil(etaSec/60)}m left` : `⌚ ~${Math.ceil(etaSec)}s left`;
         }
 
         setWorkerProgress({ ...data, eta: etaText });
         
-        // Trigger dashboard data refresh if we processed a new batch or finished
         if (data.processed > lastProcessed.current || (lastProcessed.current > 0 && data.pending === 0)) {
            setRefreshKey(prev => prev + 1);
         }
         lastProcessed.current = data.processed;
       })
-      .catch(err => console.error("Worker progress error:", err));
+      .catch(() => {});
     };
 
-    fetchProgress(); // Initial fetch
-    
-    // Poll every 3 seconds
-    const interval = setInterval(() => {
-      fetchProgress();
-    }, 3000);
+    fetchProgress();
+    const interval = setInterval(fetchProgress, 3000);
 
     return () => clearInterval(interval);
   }, [activeBrandId]);
 
   return (
     <div className="dashboard-layout">
-      <Sidebar />
+      <TopNav />
       
       <main className="dashboard-main">
-        {/* Header */}
-        <div className="dashboard-header">
-          <div className="header-left">
-            <h1>Overview</h1>
-            <p>Real-time sentiment analysis dashboard</p>
+        {/* Progress Panel */}
+        {workerProgress.pending > 0 && (
+          <div className="worker-progress-panel">
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+              <h3 style={{ margin: 0, fontSize: '16px', color: '#60a5fa' }}>⚡ Processing Background Data</h3>
+              <span style={{ color: '#9ca3af', fontSize: '14px' }}>
+                {workerProgress.percent}% &nbsp;|&nbsp; {workerProgress.processed} done &nbsp;|&nbsp; {workerProgress.eta}
+              </span>
+            </div>
+            <div style={{ height: '8px', background: 'rgba(14,165,233,0.1)', borderRadius: '999px', overflow: 'hidden' }}>
+              <div style={{
+                height: '100%',
+                width: `${workerProgress.percent}%`,
+                background: 'linear-gradient(90deg, #0ea5e9, #38bdf8)',
+                transition: 'width 0.5s ease-in-out',
+                boxShadow: '0 0 12px rgba(14,165,233,0.6)'
+              }} />
+            </div>
           </div>
+        )}
 
-          <div className="header-controls">
-            {/* Brand Selector */}
-            <select
-              className="brand-selector"
-              value={selectedBrand}
-              onChange={(e) => setSelectedBrand(e.target.value)}
-            >
-                <option value={selectedBrand}>
-                  {selectedBrand}
-                </option>
-            </select>
-
-            {/* Date Range Picker */}
-            <div className="date-range">
-              {['7d', '30d', '90d'].map((range) => (
-                <button
-                  key={range}
-                  className={`range-btn ${dateRange === range ? 'active' : ''}`}
-                  onClick={() => setDateRange(range)}
-                >
-                  {range === '7d' ? 'Last 7 days' : range === '30d' ? 'Last 30 days' : 'Last 90 days'}
+        <div className="dashboard-grid">
+          {/* LEFT COLUMN: Main Chart & Widgets */}
+          <div className="dash-left">
+            {/* Hero Header */}
+            <div className="dash-hero-header">
+              <div>
+                <h1 className="dash-hero-title">Sentiment Overview</h1>
+                <p className="dash-hero-subtitle">Real-time analysis and insights</p>
+              </div>
+              <div className="dash-controls">
+                <select className="pill-select" value={dateRange} onChange={e => setDateRange(e.target.value)}>
+                  <option value="7d">Last 7 days</option>
+                  <option value="30d">Last 30 days</option>
+                  <option value="90d">Last 90 days</option>
+                </select>
+                <button className="pill-btn primary" onClick={handleRunAnalysisOnly} disabled={isAnalysisOnly || !activeBrandId}>
+                  {isAnalysisOnly ? 'Queueing...' : 'Analyze Data'}
                 </button>
-              ))}
-            </div>
-
-            <button
-              className="run-analysis-btn"
-              disabled={isAnalysisOnly || !activeBrandId}
-              onClick={handleRunAnalysisOnly}
-              style={{
-                marginLeft: '16px',
-                padding: '10px 18px',
-                borderRadius: '12px',
-                border: 'none',
-                cursor: isAnalysisOnly ? 'not-allowed' : 'pointer',
-                background: '#2563eb',
-                color: '#fff',
-                fontWeight: 600
-              }}
-            >
-              {isAnalysisOnly ? 'Queueing Analysis...' : 'Analyze Existing Data'}
-            </button>
-          </div>
-        </div>
-
-        {/* Content */}
-        <div className="dashboard-content">
-          
-          {/* Progress Bar Widget */}
-          {workerProgress.pending > 0 && (
-            <div className="worker-progress-panel" style={{
-              background: '#1a2235',
-              padding: '20px',
-              borderRadius: '12px',
-              marginBottom: '24px',
-              border: '1px solid rgba(255,255,255,0.1)'
-            }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-                <h3 style={{ margin: 0, fontSize: '16px', color: '#60a5fa' }}>⚡ AI Processing in Background</h3>
-                <span style={{ color: '#9ca3af', fontSize: '14px' }}>
-                  ✅ {workerProgress.processed} analyzed  &nbsp;|&nbsp; ⏳ {workerProgress.pending} pending &nbsp;|&nbsp; {workerProgress.eta} ({workerProgress.percent}%)
-                </span>
-              </div>
-              <div style={{ height: '8px', background: 'rgba(255,255,255,0.1)', borderRadius: '4px', overflow: 'hidden', marginBottom: '4px' }}>
-                <div style={{
-                  height: '100%',
-                  width: `${workerProgress.percent}%`,
-                  background: 'linear-gradient(90deg, #3b82f6, #60a5fa)',
-                  transition: 'width 0.5s ease-in-out',
-                  boxShadow: '0 0 10px rgba(59,130,246,0.5)'
-                }} />
               </div>
             </div>
-          )}
 
-          {/* Metrics Row */}
-          <div className="metrics-grid">
-            <MetricCard
-              title="Total Reviews"
-              value={metrics.totalReviews.toString()}
-              change={0}
-              icon="📝"
-              color="blue"
-            />
-            <MetricCard
-              title="Positive Sentiment"
-              value={metrics.positiveSentiment}
-              change={0}
-              icon="😊"
-              color="green"
-            />
-            <MetricCard
-              title="Negative Sentiment"
-              value={metrics.negativeSentiment}
-              change={0}
-              icon="😠"
-              color="red"
-            />
-            <MetricCard
-              title="Active Alerts"
-              value={metrics.alertCount.toString()}
-              change={0}
-              icon="🚨"
-              color="orange"
-            />
-          </div>
-
-          {/* Charts Row */}
-          <div className="charts-grid">
-            {/* Sentiment Timeline */}
-            <div className="chart-card">
+            {/* Main Chart */}
+            <div className="dash-card main-chart-card">
               <div className="chart-header">
                 <h3>Sentiment Timeline</h3>
-                <span className="chart-legend">
-                  <span className="legend-item green">Positive</span>
-                  <span className="legend-item gray">Neutral</span>
-                  <span className="legend-item red">Negative</span>
-                </span>
+                <div className="chart-tabs">
+                  <button className="chart-tab active">All Sources</button>
+                  <button className="chart-tab">YouTube</button>
+                  <button className="chart-tab">Reddit</button>
+                </div>
               </div>
-              <ResponsiveContainer width="100%" height={300}>
-                <LineChart data={sentimentData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
-                  <XAxis dataKey="date" stroke="rgba(255,255,255,0.4)" />
-                  <YAxis stroke="rgba(255,255,255,0.4)" />
-                  <Tooltip
-                    contentStyle={{
-                      background: '#0e1420',
-                      border: '1px solid rgba(255,255,255,0.1)',
-                      borderRadius: '8px',
-                    }}
-                  />
-                  <Line type="monotone" dataKey="positive" stroke="#22c55e" strokeWidth={2} />
-                  <Line type="monotone" dataKey="neutral" stroke="#6b7280" strokeWidth={2} />
-                  <Line type="monotone" dataKey="negative" stroke="#ef4444" strokeWidth={2} />
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={sentimentData} margin={{ top: 20, right: 10, left: -20, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(14,165,233,0.1)" vertical={false} />
+                  <XAxis dataKey="date" stroke="rgba(255,255,255,0.3)" tick={{fontSize: 12}} tickMargin={10} axisLine={false} tickLine={false}/>
+                  <YAxis stroke="rgba(255,255,255,0.3)" tick={{fontSize: 12}} axisLine={false} tickLine={false}/>
+                  <Tooltip contentStyle={{ background: 'rgba(6,21,41,0.9)', border: '1px solid rgba(14,165,233,0.3)', borderRadius: '12px' }} />
+                  <Line type="monotone" dataKey="positive" stroke="#4ade80" strokeWidth={3} dot={false} activeDot={{r: 6}} />
+                  <Line type="monotone" dataKey="negative" stroke="#f87171" strokeWidth={3} dot={false} activeDot={{r: 6}} />
+                  <Line type="monotone" dataKey="neutral" stroke="#38bdf8" strokeWidth={3} dot={false} activeDot={{r: 6}} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
 
-            {/* Emotion Breakdown */}
-            <div className="chart-card">
-              <div className="chart-header">
-                <h3>Emotion Breakdown</h3>
+            {/* Bottom Widgets */}
+            <div className="bottom-widgets">
+              <div className="dash-card widget-card">
+                <div className="chart-header">
+                  <h3>Emotion Breakdown</h3>
+                </div>
+                <ResponsiveContainer width="100%" height={200}>
+                  <BarChart data={emotionData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(14,165,233,0.1)" vertical={false} />
+                    <XAxis dataKey="name" stroke="rgba(255,255,255,0.3)" tick={{fontSize: 12}} axisLine={false} tickLine={false}/>
+                    <YAxis stroke="rgba(255,255,255,0.3)" tick={{fontSize: 12}} axisLine={false} tickLine={false}/>
+                    <Tooltip contentStyle={{ background: 'rgba(6,21,41,0.9)', border: '1px solid rgba(14,165,233,0.3)', borderRadius: '12px' }} cursor={{fill: 'rgba(14,165,233,0.05)'}}/>
+                    <Bar dataKey="value" radius={[6, 6, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
               </div>
-              <ResponsiveContainer width="100%" height={300}>
-                <BarChart layout="vertical" data={emotionData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
-                  <XAxis type="number" stroke="rgba(255,255,255,0.4)" />
-                  <YAxis dataKey="name" type="category" stroke="rgba(255,255,255,0.4)" width={80} />
-                  <Tooltip
-                    contentStyle={{
-                      background: '#0e1420',
-                      border: '1px solid rgba(255,255,255,0.1)',
-                      borderRadius: '8px',
-                    }}
-                  />
-                  <Bar dataKey="value" fill="#4f46e5" radius={[0, 8, 8, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+              <div className="dash-card widget-card" style={{ justifyContent: 'center', alignItems: 'center' }}>
+                <div style={{ textAlign: 'center', color: 'var(--color-muted)' }}>
+                  <div style={{ fontSize: '3rem', marginBottom: '8px' }}>🤖</div>
+                  <h3 style={{ margin: '0 0 8px 0', color: '#fff', fontFamily: 'Rajdhani', fontSize: '1.2rem' }}>AI Insights</h3>
+                  <p style={{ fontSize: '0.85rem', margin: 0 }}>Select a data point to generate specific AI recommendations.</p>
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* Recent Alerts */}
-          <div className="alerts-section">
-            <div className="alerts-header">
-              <h3>Recent Alerts</h3>
-              <a href="/alerts" className="view-all-link">View All →</a>
-            </div>
-            <div className="alerts-grid">
-              {recentAlerts.map((alert) => (
-                <div key={alert.id} className={`alert-card alert-${alert.type}`}>
-                  <div className="alert-content">
-                    <h4>{alert.title}</h4>
-                    <p>{alert.time}</p>
-                  </div>
-                  <span className={`alert-badge badge-${alert.badge.toLowerCase()}`}>
-                    {alert.badge}
-                  </span>
+          {/* RIGHT COLUMN: Metrics & Alerts */}
+          <div className="dash-right">
+            <div className="metrics-2x2">
+              <div className="metric-squircle">
+                <div className="metric-header">
+                  <span className="metric-title">Total Reviews</span>
+                  <span className="metric-arrow">↗</span>
                 </div>
-              ))}
+                <div className="metric-value-row">
+                  <h2>{metrics.totalReviews}</h2>
+                </div>
+                <p className="metric-subtitle">Across all sources</p>
+              </div>
+              
+              <div className="metric-squircle">
+                <div className="metric-header">
+                  <span className="metric-title">Active Alerts</span>
+                  <span className="metric-arrow">↗</span>
+                </div>
+                <div className="metric-value-row">
+                  <h2>{metrics.alertCount}</h2>
+                  {metrics.alertCount > 0 && <span className="metric-badge negative">Requires action</span>}
+                </div>
+                <p className="metric-subtitle">Unresolved issues</p>
+              </div>
+
+              <div className="metric-squircle">
+                <div className="metric-header">
+                  <span className="metric-title">Positive Rating</span>
+                  <span className="metric-arrow">↗</span>
+                </div>
+                <div className="metric-value-row">
+                  <h2>{metrics.positiveSentiment}</h2>
+                  <span className="metric-badge positive">+2.4%</span>
+                </div>
+                <p className="metric-subtitle">vs last period</p>
+              </div>
+
+              <div className="metric-squircle">
+                <div className="metric-header">
+                  <span className="metric-title">Negative Rating</span>
+                  <span className="metric-arrow">↘</span>
+                </div>
+                <div className="metric-value-row">
+                  <h2>{metrics.negativeSentiment}</h2>
+                  <span className="metric-badge negative">-1.2%</span>
+                </div>
+                <p className="metric-subtitle">vs last period</p>
+              </div>
+            </div>
+
+            {/* Recent Activity / Alerts */}
+            <div className="dash-card activity-card">
+              <div className="activity-header">
+                <h3>Recent Alerts</h3>
+                <a href="/alerts" style={{ color: 'var(--color-primary)', fontSize: '0.85rem', textDecoration: 'none' }}>View all ↗</a>
+              </div>
+              <div className="activity-list">
+                {recentAlerts.length === 0 ? (
+                  <p style={{ color: 'var(--color-muted)', fontSize: '0.85rem', textAlign: 'center', padding: '20px' }}>No active alerts</p>
+                ) : (
+                  recentAlerts.map(alert => (
+                    <div key={alert.id} className="activity-item">
+                      <div className="activity-left">
+                        <div className="activity-icon">🚨</div>
+                        <div className="activity-text">
+                          <h4>{alert.title}</h4>
+                          <p>Source Anomaly</p>
+                        </div>
+                      </div>
+                      <div className="activity-right">
+                        <span className={`activity-status status-${alert.badge.toLowerCase()}`}>{alert.badge}</span>
+                        <span className="activity-time">{alert.time}</span>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
           </div>
         </div>

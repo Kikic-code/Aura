@@ -3,7 +3,7 @@ import {
   Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, 
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer 
 } from 'recharts';
-import Sidebar from '../components/Sidebar';
+import TopNav from '../components/TopNav';
 import '../styles/compare.css';
 
 const API_BASE_URL = 'http://127.0.0.1:8000';
@@ -103,7 +103,7 @@ function Compare() {
 
   return (
     <div className="dashboard-layout">
-      <Sidebar />
+      <TopNav />
 
       <main className="dashboard-main compare-main">
         <div className="dashboard-header">

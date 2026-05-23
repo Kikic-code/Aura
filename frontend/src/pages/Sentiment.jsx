@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { AreaChart, Area, PieChart, Pie, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid, Legend } from 'recharts';
-import Sidebar from '../components/Sidebar';
+import TopNav from '../components/TopNav';
 import '../styles/sentiment.css';
 
 const API_BASE_URL = 'http://127.0.0.1:8000';
@@ -77,7 +77,7 @@ function Sentiment() {
 
   return (
     <div className="dashboard-layout">
-      <Sidebar />
+      <TopNav />
 
       <main className="dashboard-main sentiment-main">
         {/* Filters Bar */}

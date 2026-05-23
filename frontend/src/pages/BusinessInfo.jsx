@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import Sidebar from '../components/Sidebar';
+import TopNav from '../components/TopNav';
 import { X } from 'lucide-react';
 import '../styles/business-info.css';
 
@@ -177,7 +177,7 @@ function BusinessInfo() {
 
   return (
     <div className="dashboard-layout">
-      <Sidebar />
+      <TopNav />
       <main className="dashboard-main">
         <div className="dashboard-content" style={{ padding: '0', paddingTop: '48px' }}>
           <div className="binfo-container">

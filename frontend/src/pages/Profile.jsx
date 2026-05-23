@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import Sidebar from '../components/Sidebar';
+import TopNav from '../components/TopNav';
 import '../styles/profile.css';
 
 function Profile() {
@@ -79,7 +79,7 @@ function Profile() {
 
   return (
     <div className="profile-layout">
-      <Sidebar />
+        <TopNav />
       
       <main className="profile-main">
         <div className="profile-container">

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import Sidebar from '../components/Sidebar';
+import TopNav from '../components/TopNav';
 import '../styles/aspects.css';
 
 const API_BASE_URL = 'http://127.0.0.1:8000';
@@ -77,7 +77,7 @@ function Aspects() {
 
   return (
     <div className="dashboard-layout">
-      <Sidebar />
+      <TopNav />
 
       <main className="dashboard-main">
         <div className="dashboard-content">

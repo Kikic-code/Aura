@@ -50,7 +50,7 @@ export const ScrollTypewriter = ({ text, speed = 50, className = "" }) => {
 
   return (
     <>
-      <span ref={elementRef} aria-hidden="true" style={{ display: 'inline-block', width: 0 }} />
+      <span ref={elementRef} aria-hidden="true" />
       {displayedText}
       {displayedText.length < text.length && (
         <span 

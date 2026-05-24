@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Check, X } from 'lucide-react';
+import { ScrollTypewriter } from '../components/ScrollTypewriter';
 import '../styles/onboarding.css';
 
 function ChipInput({ value, onChange, placeholder }) {
@@ -143,7 +144,7 @@ function Onboarding() {
 
   const renderStep1 = () => (
     <div className="step-content animate-fade-in">
-      <h2>Tell us about your business</h2>
+      <h2 style={{minHeight: '38px'}}><ScrollTypewriter text="Tell us about your business" speed={40} /></h2>
       <p className="step-subtitle">This helps us find relevant conversations across the web</p>
       
       <div className="form-group">
@@ -194,7 +195,7 @@ function Onboarding() {
 
   const renderStep2 = () => (
     <div className="step-content animate-fade-in">
-      <h2>What should we track?</h2>
+      <h2 style={{minHeight: '38px'}}><ScrollTypewriter text="What should we track?" speed={40} /></h2>
       <p className="step-subtitle">Add keywords people use when talking about your brand. Press Enter after each.</p>
       
       <div className="form-group">
@@ -233,7 +234,7 @@ function Onboarding() {
 
   const renderStep3 = () => (
     <div className="step-content animate-fade-in">
-      <h2>Who are your competitors?</h2>
+      <h2 style={{minHeight: '38px'}}><ScrollTypewriter text="Who are your competitors?" speed={40} /></h2>
       <p className="step-subtitle">We'll track their sentiment too so you can compare performance</p>
       
       <div className="form-group">

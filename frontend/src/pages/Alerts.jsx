@@ -80,7 +80,7 @@ function Alerts() {
   };
 
   return (
-    <div className="dashboard-layout">
+    <div className="dashboard-layout alerts-page-layout">
       <TopNav />
 
       <main className="dashboard-main alerts-main">

@@ -1,12 +1,19 @@
-.alerts-main {
-  padding: 0;
+.alerts-page-layout {
   height: 100vh;
+  max-height: 100vh;
   overflow: hidden;
+}
+
+main.alerts-main {
+  padding: 0;
+  height: calc(100vh - 72px);
+  overflow: hidden !important;
 }
 
 .alerts-container {
   display: flex;
   height: 100%;
+  min-height: 0;
 }
 
 /* Left Panel */
@@ -18,6 +25,7 @@
   backdrop-filter: blur(12px);
   display: flex;
   flex-direction: column;
+  min-height: 0;
 }
 
 .alerts-list-header {
@@ -73,6 +81,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  min-height: 0;
 }
 
 .alert-nav-card {
@@ -147,6 +156,7 @@
   padding: var(--space-8);
   overflow-y: auto;
   background: rgba(3, 12, 26, 0.5);
+  min-height: 0;
 }
 
 .empty-detail {

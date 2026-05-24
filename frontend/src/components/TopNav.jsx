@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import '../styles/topnav.css';
 import clickSoundFile from '../../assets/mixkit-modern-technology-select-3124.wav';
 
+import auraLogo from '../../assets/AURA LOGO.png';
+
 // Use Web Audio API for true zero-latency playback
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 let clickBuffer = null;
@@ -53,9 +55,8 @@ function TopNav() {
   return (
     <header className="topnav">
       {/* Logo */}
-      <div className="topnav-logo">
-        <div className="logo-icon">A</div>
-        <span>AURA</span>
+      <div className="topnav-logo" style={{ display: 'flex', alignItems: 'center' }}>
+        <img src={auraLogo} alt="Aura Logo" style={{ height: '60px', width: 'auto', objectFit: 'contain' }} />
       </div>
 
       {/* Navigation Pills */}

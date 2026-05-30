@@ -19,7 +19,7 @@ function Dashboard() {
   const [workerProgress, setWorkerProgress] = useState({ total: 0, processed: 0, pending: 0, percent: 0, eta: '' });
   const [isAnalysisOnly, setIsAnalysisOnly] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
-  
+
   // Playground States
   const [testInput, setTestInput] = useState('');
   const [testResult, setTestResult] = useState(null);
@@ -35,12 +35,12 @@ function Dashboard() {
     fetch(`${API_BASE_URL}/brands/me`, {
       headers: { 'Authorization': `Bearer ${token}` }
     })
-    .then(res => res.json())
-    .then(data => {
-      setSelectedBrand(data.name || 'Your Brand');
-      setActiveBrandId(data.id);
-    })
-    .catch(err => console.error("Error fetching primary brand:", err));
+      .then(res => res.json())
+      .then(data => {
+        setSelectedBrand(data.name || 'Your Brand');
+        setActiveBrandId(data.id);
+      })
+      .catch(err => console.error("Error fetching primary brand:", err));
   }, []);
 
   useEffect(() => {
@@ -50,49 +50,49 @@ function Dashboard() {
     fetch(`${API_BASE_URL}/brands/${activeBrandId}/dashboard_metrics?date_range=${encodeURIComponent(dateRange)}`, {
       headers: { 'Authorization': `Bearer ${token}` }
     })
-    .then(res => res.json())
-    .then(data => {
-      setSentimentData(data.sentimentData || []);
-      
-      const colorMap = { 'Happy': '#22c55e', 'Angry': '#ef4444', 'Sad': '#3b82f6', 'Fear': '#a855f7', 'Surprise': '#f59e0b' };
-      if (data.emotionData) {
-        setEmotionData(data.emotionData.map(e => ({...e, fill: colorMap[e.name] || e.fill})));
-      }
-      
-      const total = data.totalReviews || 0;
-      let pos = 0, neg = 0;
-      if (data.sentimentData && data.sentimentData.length > 0) {
-        const latest = data.sentimentData[data.sentimentData.length - 1];
-        const dayTot = (latest.positive || 0) + (latest.neutral || 0) + (latest.negative || 0);
-        if (dayTot > 0) {
-           pos = Math.round(((latest.positive || 0) / dayTot) * 100);
-           neg = Math.round(((latest.negative || 0) / dayTot) * 100);
+      .then(res => res.json())
+      .then(data => {
+        setSentimentData(data.sentimentData || []);
+
+        const colorMap = { 'Happy': '#22c55e', 'Angry': '#ef4444', 'Sad': '#3b82f6', 'Fear': '#a855f7', 'Surprise': '#f59e0b' };
+        if (data.emotionData) {
+          setEmotionData(data.emotionData.map(e => ({ ...e, fill: colorMap[e.name] || e.fill })));
         }
-      }
-      setMetrics({
-        totalReviews: total,
-        alertCount: data.alertCount || 0,
-        positiveSentiment: `${pos}%`,
-        negativeSentiment: `${neg}%`
-      });
-    }).catch(err => console.error(err));
-    
+
+        const total = data.totalReviews || 0;
+        let pos = 0, neg = 0;
+        if (data.sentimentData && data.sentimentData.length > 0) {
+          const latest = data.sentimentData[data.sentimentData.length - 1];
+          const dayTot = (latest.positive || 0) + (latest.neutral || 0) + (latest.negative || 0);
+          if (dayTot > 0) {
+            pos = Math.round(((latest.positive || 0) / dayTot) * 100);
+            neg = Math.round(((latest.negative || 0) / dayTot) * 100);
+          }
+        }
+        setMetrics({
+          totalReviews: total,
+          alertCount: data.alertCount || 0,
+          positiveSentiment: `${pos}%`,
+          negativeSentiment: `${neg}%`
+        });
+      }).catch(err => console.error(err));
+
     fetch(`${API_BASE_URL}/brands/${activeBrandId}/alerts`, {
       headers: { 'Authorization': `Bearer ${token}` }
     })
-    .then(res => res.json())
-    .then(data => {
-      if (Array.isArray(data)) {
-        setRecentAlerts(data.map(d => ({
-          id: d.id,
-          title: d.title,
-          type: 'negative',
-          time: d.date.split(' ')[1] || '00:00', // Just show time for brevity
-          badge: d.severity
-        })).slice(0, 4)); // Show top 4
-      }
-    }).catch(err => console.error(err));
-    
+      .then(res => res.json())
+      .then(data => {
+        if (Array.isArray(data)) {
+          setRecentAlerts(data.map(d => ({
+            id: d.id,
+            title: d.title,
+            type: 'negative',
+            time: d.date.split(' ')[1] || '00:00', // Just show time for brevity
+            badge: d.severity
+          })).slice(0, 4)); // Show top 4
+        }
+      }).catch(err => console.error(err));
+
   }, [activeBrandId, dateRange, refreshKey]);
 
   const handleTestModel = async () => {
@@ -151,26 +151,26 @@ function Dashboard() {
       fetch(`${API_BASE_URL}/brands/${activeBrandId}/worker_progress`, {
         headers: { 'Authorization': `Bearer ${token}` }
       })
-      .then(res => res.json())
-      .then(data => {
-        if (data.pending === 0 && lastProcessed.current === 0) return; // Ignore if done
-        
-        let etaText = '';
-        if (data.pending > 0 && data.processed > 0) {
-           const elapsedSec = (Date.now() - startTime.current) / 1000;
-           const rowsPerSec = data.processed / elapsedSec;
-           const etaSec = data.pending / rowsPerSec;
-           etaText = etaSec > 60 ? `⌚ ~${Math.ceil(etaSec/60)}m left` : `⌚ ~${Math.ceil(etaSec)}s left`;
-        }
+        .then(res => res.json())
+        .then(data => {
+          if (data.pending === 0 && lastProcessed.current === 0) return; // Ignore if done
 
-        setWorkerProgress({ ...data, eta: etaText });
-        
-        if (data.processed > lastProcessed.current || (lastProcessed.current > 0 && data.pending === 0)) {
-           setRefreshKey(prev => prev + 1);
-        }
-        lastProcessed.current = data.processed;
-      })
-      .catch(() => {});
+          let etaText = '';
+          if (data.pending > 0 && data.processed > 0) {
+            const elapsedSec = (Date.now() - startTime.current) / 1000;
+            const rowsPerSec = data.processed / elapsedSec;
+            const etaSec = data.pending / rowsPerSec;
+            etaText = etaSec > 60 ? `⌚ ~${Math.ceil(etaSec / 60)}m left` : `⌚ ~${Math.ceil(etaSec)}s left`;
+          }
+
+          setWorkerProgress({ ...data, eta: etaText });
+
+          if (data.processed > lastProcessed.current || (lastProcessed.current > 0 && data.pending === 0)) {
+            setRefreshKey(prev => prev + 1);
+          }
+          lastProcessed.current = data.processed;
+        })
+        .catch(() => { });
     };
 
     fetchProgress();
@@ -182,7 +182,7 @@ function Dashboard() {
   return (
     <div className="dashboard-layout">
       <TopNav />
-      
+
       <main className="dashboard-main">
         {/* Progress Panel */}
         {workerProgress.pending > 0 && (
@@ -211,10 +211,10 @@ function Dashboard() {
             {/* Hero Header */}
             <div className="dash-hero-header">
               <div>
-                <h1 className="dash-hero-title" style={{minHeight: "48px"}}>
+                <h1 className="dash-hero-title" style={{ minHeight: "48px" }}>
                   <ScrollTypewriter text="Sentiment Overview" speed={50} />
                 </h1>
-                <p className="dash-hero-subtitle" style={{minHeight: "24px"}}>
+                <p className="dash-hero-subtitle" style={{ minHeight: "24px" }}>
                   <ScrollTypewriter text="Real-time analysis and insights" speed={30} />
                 </p>
               </div>
@@ -232,39 +232,39 @@ function Dashboard() {
             {/* Main Chart */}
             <div className="dash-card main-chart-card">
               <div className="chart-header">
-                <h3 style={{minHeight: "28px"}}><ScrollTypewriter text="Sentiment Timeline" speed={40} /></h3>
+                <h3 style={{ minHeight: "28px" }}><ScrollTypewriter text="Sentiment Timeline" speed={40} /></h3>
                 <div className="chart-tabs">
                   <button className="chart-tab active">All Sources</button>
                   <button className="chart-tab">YouTube</button>
                   <button className="chart-tab">Reddit</button>
                 </div>
               </div>
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer width="100%" height={400}>
                 <AreaChart data={sentimentData} margin={{ top: 20, right: 10, left: -20, bottom: 0 }}>
                   <defs>
                     <linearGradient id="colorPos" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#4ade80" stopOpacity={0.4}/>
-                      <stop offset="95%" stopColor="#4ade80" stopOpacity={0}/>
+                      <stop offset="5%" stopColor="#4ade80" stopOpacity={0.4} />
+                      <stop offset="95%" stopColor="#4ade80" stopOpacity={0} />
                     </linearGradient>
                     <linearGradient id="colorNeg" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#f87171" stopOpacity={0.4}/>
-                      <stop offset="95%" stopColor="#f87171" stopOpacity={0}/>
+                      <stop offset="5%" stopColor="#f87171" stopOpacity={0.4} />
+                      <stop offset="95%" stopColor="#f87171" stopOpacity={0} />
                     </linearGradient>
                     <linearGradient id="colorNeu" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#38bdf8" stopOpacity={0.4}/>
-                      <stop offset="95%" stopColor="#38bdf8" stopOpacity={0}/>
+                      <stop offset="5%" stopColor="#38bdf8" stopOpacity={0.4} />
+                      <stop offset="95%" stopColor="#38bdf8" stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(14,165,233,0.1)" vertical={false} />
-                  <XAxis dataKey="date" stroke="rgba(255,255,255,0.3)" tick={{fontSize: 12}} tickMargin={10} axisLine={false} tickLine={false}/>
-                  <YAxis stroke="rgba(255,255,255,0.3)" tick={{fontSize: 12}} axisLine={false} tickLine={false}/>
-                  <Tooltip 
-                    contentStyle={{ background: 'rgba(6,21,41,0.9)', border: '1px solid rgba(14,165,233,0.3)', borderRadius: '12px', boxShadow: '0 8px 32px rgba(0,0,0,0.4)' }} 
+                  <XAxis dataKey="date" stroke="rgba(255,255,255,0.3)" tick={{ fontSize: 12 }} tickMargin={10} axisLine={false} tickLine={false} />
+                  <YAxis stroke="rgba(255,255,255,0.3)" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
+                  <Tooltip
+                    contentStyle={{ background: 'rgba(6,21,41,0.9)', border: '1px solid rgba(14,165,233,0.3)', borderRadius: '12px', boxShadow: '0 8px 32px rgba(0,0,0,0.4)' }}
                     itemStyle={{ fontWeight: 600 }}
                   />
-                  <Area type="monotone" dataKey="positive" stroke="#4ade80" strokeWidth={3} fillOpacity={1} fill="url(#colorPos)" activeDot={{r: 6, strokeWidth: 0, fill: '#4ade80'}} />
-                  <Area type="monotone" dataKey="negative" stroke="#f87171" strokeWidth={3} fillOpacity={1} fill="url(#colorNeg)" activeDot={{r: 6, strokeWidth: 0, fill: '#f87171'}} />
-                  <Area type="monotone" dataKey="neutral" stroke="#38bdf8" strokeWidth={3} fillOpacity={1} fill="url(#colorNeu)" activeDot={{r: 6, strokeWidth: 0, fill: '#38bdf8'}} />
+                  <Area type="monotone" dataKey="positive" stroke="#4ade80" strokeWidth={3} fillOpacity={1} fill="url(#colorPos)" activeDot={{ r: 6, strokeWidth: 0, fill: '#4ade80' }} />
+                  <Area type="monotone" dataKey="negative" stroke="#f87171" strokeWidth={3} fillOpacity={1} fill="url(#colorNeg)" activeDot={{ r: 6, strokeWidth: 0, fill: '#f87171' }} />
+                  <Area type="monotone" dataKey="neutral" stroke="#38bdf8" strokeWidth={3} fillOpacity={1} fill="url(#colorNeu)" activeDot={{ r: 6, strokeWidth: 0, fill: '#38bdf8' }} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -273,24 +273,24 @@ function Dashboard() {
             <div className="bottom-widgets">
               <div className="dash-card widget-card">
                 <div className="chart-header">
-                  <h3 style={{minHeight: "28px"}}><ScrollTypewriter text="Emotion Breakdown" speed={40} /></h3>
+                  <h3 style={{ minHeight: "28px" }}><ScrollTypewriter text="Emotion Breakdown" speed={40} /></h3>
                 </div>
                 <ResponsiveContainer width="100%" height={200}>
                   <BarChart data={emotionData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(14,165,233,0.1)" vertical={false} />
-                    <XAxis dataKey="name" stroke="rgba(255,255,255,0.3)" tick={{fontSize: 12}} axisLine={false} tickLine={false}/>
-                    <YAxis stroke="rgba(255,255,255,0.3)" tick={{fontSize: 12}} axisLine={false} tickLine={false}/>
-                    <Tooltip contentStyle={{ background: 'rgba(6,21,41,0.9)', border: '1px solid rgba(14,165,233,0.3)', borderRadius: '12px' }} cursor={{fill: 'rgba(14,165,233,0.05)'}}/>
+                    <XAxis dataKey="name" stroke="rgba(255,255,255,0.3)" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <YAxis stroke="rgba(255,255,255,0.3)" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <Tooltip contentStyle={{ background: 'rgba(6,21,41,0.9)', border: '1px solid rgba(14,165,233,0.3)', borderRadius: '12px' }} cursor={{ fill: 'rgba(14,165,233,0.05)' }} />
                     <Bar dataKey="value" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
               <div className="dash-card widget-card" style={{ display: 'flex', flexDirection: 'column' }}>
                 <div className="chart-header">
-                  <h3 style={{minHeight: "28px"}}><ScrollTypewriter text="Model Playground" speed={40} /></h3>
+                  <h3 style={{ minHeight: "28px" }}><ScrollTypewriter text="Model Playground" speed={40} /></h3>
                 </div>
                 <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  <textarea 
+                  <textarea
                     value={testInput}
                     onChange={(e) => setTestInput(e.target.value)}
                     placeholder="Type a sentence to test the AI model..."
@@ -306,7 +306,7 @@ function Dashboard() {
                       fontSize: '0.85rem'
                     }}
                   />
-                  <button 
+                  <button
                     onClick={handleTestModel}
                     disabled={isTesting || !testInput.trim()}
                     className="pill-btn primary"
@@ -314,7 +314,7 @@ function Dashboard() {
                   >
                     {isTesting ? 'Analyzing...' : 'Test Sentence'}
                   </button>
-                  
+
                   {testResult && (
                     <div style={{
                       marginTop: '8px',
@@ -351,7 +351,7 @@ function Dashboard() {
                 </div>
                 <p className="metric-subtitle">Across all sources</p>
               </div>
-              
+
               <div className="metric-squircle">
                 <div className="metric-header">
                   <span className="metric-title">Active Alerts</span>
@@ -392,7 +392,7 @@ function Dashboard() {
             {/* Recent Activity / Alerts */}
             <div className="dash-card activity-card">
               <div className="activity-header">
-                <h3 style={{minHeight: "28px"}}><ScrollTypewriter text="Recent Alerts" speed={40} /></h3>
+                <h3 style={{ minHeight: "28px" }}><ScrollTypewriter text="Recent Alerts" speed={40} /></h3>
                 <a href="/alerts" style={{ color: 'var(--color-primary)', fontSize: '0.85rem', textDecoration: 'none' }}>View all ↗</a>
               </div>
               <div className="activity-list">

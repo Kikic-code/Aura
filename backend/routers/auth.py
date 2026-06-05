@@ -12,12 +12,14 @@ from sqlalchemy.orm import Session
 
 from auth import create_access_token, get_current_user
 from database import get_db
+from google.oauth2 import id_token
+from google.auth.transport import requests
 from models import EmailOtpCode, User
 from schemas import (
     EmailOtpRequest,
     EmailOtpVerifyRequest,
+    GoogleAuthRequest,
     TokenResponse,
-    UserCreate,
     UserRead,
 )
 
@@ -34,6 +36,7 @@ OTP_MAX_REQUESTS_PER_EMAIL_WINDOW = int(os.getenv("OTP_MAX_REQUESTS_PER_EMAIL_WI
 OTP_MAX_REQUESTS_PER_IP_WINDOW = int(os.getenv("OTP_MAX_REQUESTS_PER_IP_WINDOW", "15"))
 OTP_CLEANUP_TOKEN = os.getenv("OTP_CLEANUP_TOKEN")
 OTP_USED_RETENTION_HOURS = int(os.getenv("OTP_USED_RETENTION_HOURS", "24"))
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
 
 
 def _normalize_email(email: str) -> str:
@@ -103,22 +106,44 @@ def _send_otp_email(email: str, otp: str):
 
 
 @router.post("/google", response_model=TokenResponse)
-def google_auth(user_data: UserCreate, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.google_id == user_data.google_id).first()
+def google_auth(request_data: GoogleAuthRequest, db: Session = Depends(get_db)):
+    try:
+        idinfo = id_token.verify_oauth2_token(
+            request_data.credential,
+            requests.Request(),
+            GOOGLE_CLIENT_ID
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=401,
+            detail=f"Invalid Google token: {str(e)}"
+        )
+
+    google_id = idinfo["sub"]
+    email = idinfo["email"]
+    name = idinfo.get("name")
+    email_verified = idinfo.get("email_verified", False)
+
+    user = db.query(User).filter(User.google_id == google_id).first()
 
     if not user:
-        user = db.query(User).filter(User.email == user_data.email).first()
+        user = db.query(User).filter(User.email == email).first()
         if user and not user.google_id:
-            user.google_id = user_data.google_id
+            if not email_verified:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Email not verified by Google"
+                )
+            user.google_id = google_id
             db.add(user)
             db.commit()
             db.refresh(user)
 
     if not user:
         user = User(
-            google_id=user_data.google_id,
-            email=user_data.email,
-            name=user_data.name,
+            google_id=google_id,
+            email=email,
+            name=name,
         )
         db.add(user)
         db.commit()

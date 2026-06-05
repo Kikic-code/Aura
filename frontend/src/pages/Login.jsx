@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
-import jwtDecode from 'jwt-decode';
 import { useNavigate } from 'react-router-dom';
 import '../styles/login.css';
 import auraHeroImage from '../../assets/aura.png';
@@ -77,18 +76,13 @@ function Login() {
     setInfo(null);
 
     try {
-      const decoded = jwtDecode(credentialResponse.credential);
-
       const response = await fetch(`${API_BASE_URL}/auth/google`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          google_id: decoded.sub,
-          email: decoded.email,
-          name: decoded.name,
-          picture: decoded.picture,
+          credential: credentialResponse.credential,
         }),
       });
 

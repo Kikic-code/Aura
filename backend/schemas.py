@@ -2,6 +2,9 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from typing import List, Optional, Dict, Any
 from datetime import datetime
 
+class GoogleAuthRequest(BaseModel):
+    credential: str
+
 class UserCreate(BaseModel):
     google_id: Optional[str] = None
     email: EmailStr

@@ -4,7 +4,7 @@ from dotenv import load_dotenv
 from sqlalchemy import text
 
 # Force load environment variables from .env into os.getenv
-load_dotenv()
+load_dotenv(override=True)
 
 from database import Base, engine
 from routers import auth, brands

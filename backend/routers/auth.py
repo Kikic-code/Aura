@@ -38,7 +38,9 @@ OTP_MAX_REQUESTS_PER_EMAIL_WINDOW = int(os.getenv("OTP_MAX_REQUESTS_PER_EMAIL_WI
 OTP_MAX_REQUESTS_PER_IP_WINDOW = int(os.getenv("OTP_MAX_REQUESTS_PER_IP_WINDOW", "15"))
 OTP_CLEANUP_TOKEN = os.getenv("OTP_CLEANUP_TOKEN")
 OTP_USED_RETENTION_HOURS = int(os.getenv("OTP_USED_RETENTION_HOURS", "24"))
-GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
+if not GOOGLE_CLIENT_ID:
+    raise RuntimeError("GOOGLE_CLIENT_ID environment variable is not set.")
 
 
 def _normalize_email(email: str) -> str:

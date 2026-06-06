@@ -17,7 +17,7 @@ function Profile() {
   useEffect(() => {
     const fetchBrand = async () => {
       const token = localStorage.getItem('auth_token');
-      const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+      const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
       if (!token) return;
 
       try {
@@ -50,7 +50,7 @@ function Profile() {
     
     if (brandId) {
       const token = localStorage.getItem('auth_token');
-      const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+      const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
       try {
         const res = await fetch(`${API_BASE_URL}/brands/${brandId}`, {
            headers: { 'Authorization': `Bearer ${token}` }

@@ -35,6 +35,9 @@ class EmailOtpCode(Base):
 
 class Brand(Base):
     __tablename__ = "brands"
+    __table_args__ = (
+    UniqueConstraint("user_id", name="uix_user_brand"),
+)
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"))
     name = Column(String(255), nullable=False)

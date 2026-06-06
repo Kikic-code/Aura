@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func, cast, Date
 from typing import List
 from datetime import datetime, timedelta
+from sqlalchemy.exc import IntegrityError
 
 from database import get_db
 from models import User, Brand, RawReview, SentimentResult, EmotionResult, AspectResult, Alert, AiSuggestion
@@ -50,6 +51,18 @@ def create_brand(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
+    existing_brand = (
+        db.query(Brand)
+        .filter(Brand.user_id == current_user.id)
+        .first()
+    )
+
+    if existing_brand:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Each user may only have one brand"
+        )
+
     new_brand = Brand(
         user_id=current_user.id,
         name=brand_data.name,
@@ -60,9 +73,20 @@ def create_brand(
         aspects=brand_data.aspects,
         data_sources=brand_data.data_sources
     )
-    db.add(new_brand)
-    db.commit()
-    db.refresh(new_brand)
+
+    try:
+        db.add(new_brand)
+        db.commit()
+        db.refresh(new_brand)
+
+    except IntegrityError:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Each user may only have one brand"
+        )
+
     return new_brand
 
 @router.get("", response_model=List[BrandRead])
@@ -72,6 +96,7 @@ def list_brands(
 ):
     brands = db.query(Brand).filter(Brand.user_id == current_user.id).all()
     return brands
+
 
 @router.get("/me", response_model=BrandRead)
 def get_my_brand(

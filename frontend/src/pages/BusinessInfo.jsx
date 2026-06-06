@@ -70,7 +70,7 @@ function BusinessInfo() {
   useEffect(() => {
     const fetchBrand = async () => {
       const token = localStorage.getItem('auth_token');
-      const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+      const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
       if (!token) return;
 
       try {
@@ -118,7 +118,7 @@ function BusinessInfo() {
   const handleSave = async () => {
     if (!brandId) return;
     const token = localStorage.getItem('auth_token');
-    const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+    const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
     try {
       const response = await fetch(`${API_BASE_URL}/brands/${brandId}`, {
@@ -156,7 +156,7 @@ function BusinessInfo() {
     if (!brandId) return;
     setIsCollecting(true);
     const token = localStorage.getItem('auth_token');
-    const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+    const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
     try {
       const response = await fetch(`${API_BASE_URL}/brands/${brandId}/collect`, {

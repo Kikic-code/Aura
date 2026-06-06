@@ -15,7 +15,10 @@ app = FastAPI(title="Aura Backend API")
 # Enable CORS for frontend
 
 def _parse_cors_origins() -> list[str]:
-    raw = os.getenv("CORS_ORIGINS", "http://localhost:5173")
+    raw = os.getenv("CORS_ORIGINS")
+    if not raw:
+        raise RuntimeError("CORS_ORIGINS environment variable is not set.")
+
     origins = [origin.strip() for origin in raw.split(",") if origin.strip()]
     if not origins:
         raise RuntimeError("CORS_ORIGINS must include at least one origin.")

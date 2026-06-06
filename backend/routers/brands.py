@@ -495,6 +495,25 @@ def normalize_source_filter(source: str) -> str:
 def canonical_source_order():
     return ["YouTube", "Reddit", "News", "RSS"]
 
+def _latest_sentiment_join(db: Session, brand_id: int):
+    """One row per review — avoids duplicate rows when multiple SentimentResult exist."""
+    latest_sr = (
+        db.query(
+            SentimentResult.review_id,
+            func.max(SentimentResult.id).label("sentiment_id"),
+        )
+        .filter(SentimentResult.brand_id == brand_id)
+        .group_by(SentimentResult.review_id)
+        .subquery()
+    )
+    return (
+        db.query(RawReview, SentimentResult)
+        .join(latest_sr, RawReview.id == latest_sr.c.review_id)
+        .join(SentimentResult, SentimentResult.id == latest_sr.c.sentiment_id)
+        .filter(RawReview.brand_id == brand_id)
+    )
+
+
 def parse_date_range(date_range: str) -> int:
     """Convert UI date range to day window."""
     mapping = {"7d": 7, "30d": 30, "90d": 90}
@@ -618,23 +637,15 @@ def get_sentiment_metrics(
         if label not in source_filters:
             source_filters.append(label)
 
-    # No date filter — return ALL processed data
-    sentiment_results_query = db.query(SentimentResult).join(
-        RawReview, RawReview.id == SentimentResult.review_id
-    ).filter(
-        SentimentResult.brand_id == brand.id
-    )
-    joined_query = db.query(RawReview, SentimentResult).join(SentimentResult).filter(
-        RawReview.brand_id == brand.id
-    )
+    # No date filter — return ALL processed data (one sentiment row per review)
+    joined_query = _latest_sentiment_join(db, brand.id)
 
     if source_filter != "all":
-        sentiment_results_query = sentiment_results_query.filter(func.lower(RawReview.source) == source_filter)
         joined_query = joined_query.filter(func.lower(RawReview.source) == source_filter)
 
     # Distribution Pie
-    dist_query = sentiment_results_query.with_entities(
-        SentimentResult.label, func.count(SentimentResult.id)
+    dist_query = joined_query.with_entities(
+        SentimentResult.label, func.count(RawReview.id)
     ).group_by(SentimentResult.label).all()
     d_dict = {row[0]: row[1] for row in dist_query}
     tot = sum(d_dict.values())

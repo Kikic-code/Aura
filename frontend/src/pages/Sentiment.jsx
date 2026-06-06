@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { AreaChart, Area, PieChart, Pie, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid, Legend } from 'recharts';
+import { AreaChart, Area, PieChart, Pie, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid, Legend } from 'recharts';
 import TopNav from '../components/TopNav';
 import { ScrollTypewriter } from '../components/ScrollTypewriter';
 import '../styles/sentiment.css';
@@ -49,16 +49,24 @@ function Sentiment() {
     )
     .then(res => res.json())
     .then(data => {
-      setSentimentDistribution(data.sentimentDistribution || []);
+      setSentimentDistribution(
+        (data.sentimentDistribution || []).map((item) => ({
+          ...item,
+          fill: item.color,
+        }))
+      );
       setPolarityData(data.polarityData || []);
-      setAllReviews(data.reviews || []);
+      const reviews = (data.reviews || []).filter(
+        (review, index, arr) => arr.findIndex((r) => r.id === review.id) === index
+      );
+      setAllReviews(reviews);
       setPagination(data.pagination || { page: 1, pageSize: 10, totalItems: 0, totalPages: 1 });
 
       if (Array.isArray(data.sources) && data.sources.length > 0) {
         setSources(data.sources);
       } else {
         const uniqueObj = { 'All': true };
-        (data.reviews || []).forEach(r => uniqueObj[r.source] = true);
+        reviews.forEach(r => uniqueObj[r.source] = true);
         setSources(Object.keys(uniqueObj));
       }
     })
@@ -111,11 +119,7 @@ function Sentiment() {
                     paddingAngle={5}
                     dataKey="value"
                     label={({percent}) => `${(percent * 100).toFixed(0)}%`}
-                  >
-                    {sentimentDistribution.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
+                  />
                   <Tooltip contentStyle={{ background: '#0e1420', border: '1px solid rgba(255,255,255,0.1)' }}/>
                   <Legend />
                 </PieChart>

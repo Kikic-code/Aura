@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Text, DateTime, Float, Boolean, ForeignKey, UniqueConstraint
+from sqlalchemy import Column, Integer, String, Text, DateTime, Float, Boolean, ForeignKey, UniqueConstraint, Index
 from sqlalchemy.types import JSON
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
@@ -11,10 +11,10 @@ class User(Base):
     name = Column(String(255), nullable=False)
     google_id = Column(String(255), unique=True, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
-    
+    updated_at = Column(DateTime(timezone=True), nullable=True)
     brands = relationship("Brand", back_populates="user")
     otp_codes = relationship("EmailOtpCode", back_populates="user")
-
+    picture = Column(String(512), nullable=True)
 
 class EmailOtpCode(Base):
     __tablename__ = "email_otp_codes"
@@ -55,13 +55,12 @@ class Brand(Base):
 
 class RawReview(Base):
     __tablename__ = "raw_reviews"
-    __table_args__ = (
-        UniqueConstraint("brand_id", "external_id", name="uix_brand_external_id"),
-    )
+    # removed unique constraint on external_id as already added partial unique index in database, remember to add index in alembic migration as well  for a fresh database setup
+
     id = Column(Integer, primary_key=True, index=True)
     brand_id = Column(Integer, ForeignKey("brands.id"))
     source = Column(String(100))
-    external_id = Column(String(512), nullable=True, index=True)
+    external_id = Column(String(512), nullable=True)
     text = Column(Text)
     author = Column(String(255))
     url = Column(String(1024))
@@ -71,7 +70,15 @@ class RawReview(Base):
     sentiment_processed = Column(Boolean, default=False, nullable=False)
 
     brand = relationship("Brand", back_populates="reviews")
-
+    __table_args__ = (
+        Index(
+            "uix_brand_external",
+            "brand_id",
+            "external_id",
+            unique=True,
+            postgresql_where=(external_id.isnot(None))
+        ),
+    )
 
 class SentimentResult(Base):
     __tablename__ = "sentiment_results"

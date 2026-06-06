@@ -111,11 +111,15 @@ function Login() {
       });
       if (brandRes.ok) {
         navigate('/dashboard');
-      } else {
+      } else if(brandRes.status === 404){
         navigate('/onboarding');
+      }else{
+        throw new Error('Failed to load brand information');
       }
+
     } catch (e) {
-      navigate('/onboarding');
+      console.error(error);
+      setError('Unable to complete login. Please try again.');
     }
   };
 

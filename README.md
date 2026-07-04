@@ -104,6 +104,8 @@ graph TD;
 ```text
 Aura
 │
+├── docs/                  # Documentation and assets (e.g. demo gifs)
+│
 ├── backend/               # FastAPI application
 │   ├── alembic/           # Database migrations
 │   ├── nlp/               # Sentiment analysis workers
@@ -128,7 +130,7 @@ Aura
 
 ### 1. Clone the Repository
 ```bash
-git clone https://github.com/yourusername/Aura.git
+git clone https://github.com/Kikic-code/Aura.git
 cd Aura
 ```
 
@@ -267,4 +269,4 @@ Distributed under the MIT License. See `LICENSE` for more information.
 - [Hugging Face](https://huggingface.co/) (NLP models)
 - [Recharts](https://recharts.org/)
 
-
+

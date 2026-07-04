@@ -15,9 +15,11 @@ import threading
 from pydantic import BaseModel
 from nlp.sentiment_model import analyze_sentiment
 from nlp.emotion_model import analyze_emotion
+from nlp.absa_model import extract_aspects
 
 class PlaygroundRequest(BaseModel):
     text: str
+    aspects: list[str] = []
 
 router = APIRouter(prefix="/brands", tags=["brands"])
 
@@ -34,16 +36,26 @@ def test_model_playground(
     
     top_emotion_label = "neutral"
     if emotions:
-        # Exclude 'label' or 'score' if they leaked in, though emotion_model returns specific keys
         top_emotion_label = max(emotions.items(), key=lambda x: x[1])[0]
+        
+    aspects_result = extract_aspects(req.text, req.aspects) if req.aspects else []
         
     summary = f"This sentence expresses a {sentiment['label']} sentiment, driven primarily by feelings of {top_emotion_label}."
     
-    return {
+    result = {
         "sentiment": sentiment,
         "emotions": emotions,
-        "summary": summary
+        "summary": summary,
+        "aspects": aspects_result,
+        "aspectsRequested": len(req.aspects) > 0
     }
+    
+    if aspects_result:
+        aspect_lines = [f"  - {a['aspect'].capitalize()}: {a['sentiment_label']}" for a in aspects_result]
+        summary += "\n\nAspect breakdown:\n" + "\n".join(aspect_lines)
+        result["summary"] = summary
+    
+    return result
 
 @router.post("", response_model=BrandRead)
 def create_brand(

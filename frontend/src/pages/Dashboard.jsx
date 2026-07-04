@@ -22,6 +22,7 @@ function Dashboard() {
 
   // Playground States
   const [testInput, setTestInput] = useState('');
+  const [testAspects, setTestAspects] = useState('');
   const [testResult, setTestResult] = useState(null);
   const [isTesting, setIsTesting] = useState(false);
 
@@ -100,6 +101,7 @@ function Dashboard() {
     const token = localStorage.getItem('auth_token');
     setIsTesting(true);
     setTestResult(null);
+    const aspects = testAspects.split(',').map(s => s.trim()).filter(Boolean);
     try {
       const response = await fetch(`${API_BASE_URL}/brands/playground/test`, {
         method: 'POST',
@@ -107,7 +109,7 @@ function Dashboard() {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ text: testInput })
+        body: JSON.stringify({ text: testInput, aspects })
       });
       if (response.ok) {
         const data = await response.json();
@@ -296,6 +298,7 @@ function Dashboard() {
                     placeholder="Type a sentence to test the AI model..."
                     style={{
                       flex: 1,
+                      minHeight: '70px',
                       background: 'rgba(14,165,233,0.05)',
                       border: '1px solid rgba(14,165,233,0.2)',
                       borderRadius: '12px',
@@ -304,6 +307,21 @@ function Dashboard() {
                       resize: 'none',
                       fontFamily: 'var(--font-family-body)',
                       fontSize: '0.85rem'
+                    }}
+                  />
+                  <input
+                    value={testAspects}
+                    onChange={(e) => setTestAspects(e.target.value)}
+                    placeholder="Aspects (comma-separated, e.g. battery, camera, price)"
+                    style={{
+                      background: 'rgba(14,165,233,0.03)',
+                      border: '1px solid rgba(14,165,233,0.15)',
+                      borderRadius: '10px',
+                      padding: '10px 12px',
+                      color: 'rgba(255,255,255,0.7)',
+                      fontFamily: 'var(--font-family-body)',
+                      fontSize: '0.8rem',
+                      outline: 'none'
                     }}
                   />
                   <button
@@ -330,7 +348,23 @@ function Dashboard() {
                           {testResult.sentiment.label} ({Math.round(testResult.sentiment.confidence * 100)}%)
                         </span>
                       </div>
-                      <p style={{ margin: 0, color: '#fff', lineHeight: 1.4 }}>{testResult.summary}</p>
+                      <p style={{ margin: '0 0 8px 0', color: '#fff', lineHeight: 1.4, whiteSpace: 'pre-line' }}>{testResult.summary.split('\n\n')[0]}</p>
+                      {testResult.aspects && testResult.aspects.length > 0 && (
+                        <div style={{ borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '8px', marginTop: '4px' }}>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--color-muted)', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Aspect Analysis</div>
+                          {testResult.aspects.map((a, i) => (
+                            <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 0' }}>
+                              <span style={{ color: '#fff', fontSize: '0.85rem' }}>{a.aspect.charAt(0).toUpperCase() + a.aspect.slice(1)}</span>
+                              <span style={{
+                                color: a.sentiment_label === 'positive' ? '#4ade80' : a.sentiment_label === 'negative' ? '#f87171' : '#9ca3af',
+                                fontWeight: 600, fontSize: '0.8rem'
+                              }}>
+                                {a.sentiment_label} ({Math.round(Math.abs(a.sentiment_score) * 100)}%)
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

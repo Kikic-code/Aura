@@ -2,6 +2,8 @@ import os
 from huggingface_hub import InferenceClient
 import time
 
+LABEL_MAP = {"LABEL_0": "negative", "LABEL_1": "neutral", "LABEL_2": "positive", "negative": "negative", "neutral": "neutral", "positive": "positive"}
+
 def analyze_sentiment(text: str) -> dict:
     hf_key = os.getenv("HF_API_KEY")
     default_resp = {"label": "neutral", "score": 0.0, "confidence": 0.0}
@@ -15,20 +17,18 @@ def analyze_sentiment(text: str) -> dict:
 
     for attempt in range(max_retries):
         try:
-            # Utilizing Facebook's foundational BART inference which is permanently supported
-            response = client.zero_shot_classification(
+            response = client.text_classification(
                 text=text[:512],
-                candidate_labels=["positive", "negative", "neutral"], 
-                model="facebook/bart-large-mnli"
+                model="cardiffnlp/twitter-roberta-base-sentiment-latest"
             )
             
             if not response:
                 return default_resp
-                
-            top_pred = max(response, key=lambda x: x.score)
-            label = top_pred.label.lower()
-            confidence = float(top_pred.score)
-            
+
+            top = response[0]
+            label = LABEL_MAP.get(top.label, "neutral")
+            confidence = float(top.score)
+
             score = 0.0
             if label == "positive":
                 score = confidence

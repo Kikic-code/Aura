@@ -1,6 +1,15 @@
 import os
 from huggingface_hub import InferenceClient
 
+EMOTION_MAP = {
+    "anger": "angry",
+    "disgust": "angry",
+    "fear": "fear",
+    "joy": "happy",
+    "sadness": "sad",
+    "surprise": "surprise",
+}
+
 def analyze_emotion(text: str) -> dict:
     hf_key = os.getenv("HF_API_KEY")
     default_resp = {"happy": 0.0, "angry": 0.0, "sad": 0.0, "fear": 0.0, "surprise": 0.0}
@@ -14,10 +23,9 @@ def analyze_emotion(text: str) -> dict:
 
     for attempt in range(max_retries):
         try:
-            response = client.zero_shot_classification(
+            response = client.text_classification(
                 text=text[:512],
-                candidate_labels=["happy", "angry", "sad", "fear", "surprise"], 
-                model="facebook/bart-large-mnli"
+                model="j-hartmann/emotion-english-roberta-large"
             )
             
             if not response:
@@ -26,9 +34,9 @@ def analyze_emotion(text: str) -> dict:
             result = default_resp.copy()
             
             for item in response:
-                lbl = item.label.lower()
-                if lbl in result:
-                    result[lbl] = float(item.score)
+                mapped = EMOTION_MAP.get(item.label.lower())
+                if mapped:
+                    result[mapped] = max(result[mapped], float(item.score))
                     
             return result
             

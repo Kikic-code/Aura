@@ -333,20 +333,39 @@ function Dashboard() {
                     {isTesting ? 'Analyzing...' : 'Test Sentence'}
                   </button>
 
-                  {testResult && (
+                  {testResult && (() => {
+                    const isSarcastic = testResult.sarcasm?.label === 'sarcastic' && testResult.sarcasm?.confidence >= 0.75;
+                    const boxBg = isSarcastic ? 'rgba(251, 146, 60, 0.05)' : testResult.sentiment.label === 'positive' ? 'rgba(34, 197, 94, 0.05)' : testResult.sentiment.label === 'negative' ? 'rgba(248, 113, 113, 0.05)' : 'rgba(56, 189, 248, 0.05)';
+                    const boxBorder = isSarcastic ? 'rgba(251, 146, 60, 0.2)' : testResult.sentiment.label === 'positive' ? 'rgba(34, 197, 94, 0.2)' : testResult.sentiment.label === 'negative' ? 'rgba(248, 113, 113, 0.2)' : 'rgba(56, 189, 248, 0.2)';
+                    return (
                     <div style={{
                       marginTop: '8px',
                       padding: '12px',
-                      background: 'rgba(34, 197, 94, 0.05)',
-                      border: '1px solid rgba(34, 197, 94, 0.2)',
+                      background: boxBg,
+                      border: `1px solid ${boxBorder}`,
                       borderRadius: '12px',
                       fontSize: '0.8rem',
                       color: 'var(--color-muted)'
                     }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                         <span style={{ color: testResult.sentiment.label === 'positive' ? '#4ade80' : testResult.sentiment.label === 'negative' ? '#f87171' : '#38bdf8', fontWeight: 600, textTransform: 'uppercase' }}>
                           {testResult.sentiment.label} ({Math.round(testResult.sentiment.confidence * 100)}%)
                         </span>
+                        {testResult.sarcasm && (
+                          <span style={{
+                            fontSize: '0.7rem',
+                            fontWeight: 600,
+                            padding: '2px 8px',
+                            borderRadius: '999px',
+                            background: testResult.sarcasm.label === 'sarcastic' ? 'rgba(251, 146, 60, 0.15)' : 'rgba(148, 163, 184, 0.1)',
+                            color: testResult.sarcasm.label === 'sarcastic' ? '#fb923c' : '#94a3b8',
+                            border: `1px solid ${testResult.sarcasm.label === 'sarcastic' ? 'rgba(251, 146, 60, 0.3)' : 'rgba(148, 163, 184, 0.15)'}`,
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.5px'
+                          }}>
+                            {testResult.sarcasm.label === 'sarcastic' ? '⚠ Sarcasm' : 'No Sarcasm'} ({Math.round(testResult.sarcasm.confidence * 100)}%)
+                          </span>
+                        )}
                       </div>
                       <p style={{ margin: '0 0 8px 0', color: '#fff', lineHeight: 1.4, whiteSpace: 'pre-line' }}>{testResult.summary.split('\n\n')[0]}</p>
                       {testResult.aspects && testResult.aspects.length > 0 && (
@@ -366,7 +385,8 @@ function Dashboard() {
                         </div>
                       )}
                     </div>
-                  )}
+                    );
+                  })()}
                 </div>
               </div>
             </div>

@@ -16,6 +16,7 @@ from pydantic import BaseModel
 from nlp.sentiment_model import analyze_sentiment
 from nlp.emotion_model import analyze_emotion
 from nlp.absa_model import extract_aspects
+from nlp.sarcasm_model import detect_sarcasm
 
 class PlaygroundRequest(BaseModel):
     text: str
@@ -33,28 +34,40 @@ def test_model_playground(
         
     sentiment = analyze_sentiment(req.text)
     emotions = analyze_emotion(req.text)
-    
+    sarcasm = detect_sarcasm(req.text)
+
     top_emotion_label = "neutral"
     if emotions:
         top_emotion_label = max(emotions.items(), key=lambda x: x[1])[0]
-        
+
     aspects_result = extract_aspects(req.text, req.aspects) if req.aspects else []
-        
-    summary = f"This sentence expresses a {sentiment['label']} sentiment, driven primarily by feelings of {top_emotion_label}."
-    
+
+    is_sarcastic = sarcasm["label"] == "sarcastic" and sarcasm["confidence"] >= 0.75
+
+    if is_sarcastic:
+        if sentiment["label"] == "positive":
+            summary = f"This sentence is likely sarcastic. The surface is positive, but the true intent is probably negative."
+        elif sentiment["label"] == "negative":
+            summary = f"This sentence is sarcastic with a negative surface. The true intent could be either positive (a compliment) or genuinely negative — context matters."
+        else:
+            summary = f"This sentence contains sarcasm. The true sentiment is likely negative despite the neutral tone."
+    else:
+        summary = f"This sentence expresses a {sentiment['label']} sentiment, driven primarily by feelings of {top_emotion_label}."
+
     result = {
         "sentiment": sentiment,
         "emotions": emotions,
+        "sarcasm": sarcasm,
         "summary": summary,
         "aspects": aspects_result,
         "aspectsRequested": len(req.aspects) > 0
     }
-    
+
     if aspects_result:
         aspect_lines = [f"  - {a['aspect'].capitalize()}: {a['sentiment_label']}" for a in aspects_result]
         summary += "\n\nAspect breakdown:\n" + "\n".join(aspect_lines)
         result["summary"] = summary
-    
+
     return result
 
 @router.post("", response_model=BrandRead)

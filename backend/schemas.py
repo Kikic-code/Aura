@@ -12,6 +12,7 @@ class UserCreate(BaseModel):
 
 class UserRead(UserCreate):
     id: int
+    picture: Optional[str] = None
     created_at: Optional[datetime] = None
 
     model_config = ConfigDict(from_attributes=True)

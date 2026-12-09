@@ -126,6 +126,7 @@ def google_auth(request_data: GoogleAuthRequest, db: Session = Depends(get_db)):
     google_id = idinfo["sub"]
     email = idinfo["email"]
     name = idinfo.get("name")
+    picture = idinfo.get("picture")
     email_verified = idinfo.get("email_verified", False)
 
     user = db.query(User).filter(User.google_id == google_id).first()
@@ -139,6 +140,8 @@ def google_auth(request_data: GoogleAuthRequest, db: Session = Depends(get_db)):
                     detail="Email not verified by Google"
                 )
             user.google_id = google_id
+            if picture:
+                user.picture = picture
             db.add(user)
             db.commit()
             db.refresh(user)
@@ -148,7 +151,13 @@ def google_auth(request_data: GoogleAuthRequest, db: Session = Depends(get_db)):
             google_id=google_id,
             email=email,
             name=name,
+            picture=picture,
         )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+    elif picture and user.picture != picture:
+        user.picture = picture
         db.add(user)
         db.commit()
         db.refresh(user)

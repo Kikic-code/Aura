@@ -1,9 +1,11 @@
 .compare-main {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
-  padding: var(--space-6);
-  height: 100vh;
+  gap: 28px;
+  padding: var(--space-8);
+  height: auto;
   overflow-y: auto;
 }
 
@@ -11,11 +13,11 @@
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  background: rgba(6, 21, 41, 0.7);
+  background: var(--clay-bg);
   padding: var(--space-4) var(--space-6);
-  border-radius: var(--radius-md);
-  border: var(--border-blue);
-  backdrop-filter: blur(10px);
+  border-radius: 14px;
+  border: var(--clay-border);
+  box-shadow: var(--clay-shadow);
 }
 
 .selector-group {
@@ -27,11 +29,11 @@
 .swatch {
   width: 12px;
   height: 12px;
-  border-radius: 50%;
+  border-radius: 3px;
 }
 
-.brand-a-swatch { background-color: #0ea5e9; }
-.brand-b-swatch { background-color: #38bdf8; }
+.brand-a-swatch { background-color: var(--color-primary); }
+.brand-b-swatch { background-color: #f4f4f5; }
 
 .vs-badge {
   font-family: 'Rajdhani', sans-serif;
@@ -39,16 +41,16 @@
   font-weight: 700;
   font-size: 0.8rem;
   letter-spacing: 0.1em;
-  background: rgba(3, 12, 26, 0.7);
+  background: var(--clay-bg-inset);
   padding: 4px 10px;
   border-radius: var(--radius-sm);
-  border: var(--border-blue);
+  border: var(--clay-border);
 }
 
 .selector-group select {
-  background: rgba(6, 21, 41, 0.6);
+  background: var(--clay-bg-inset);
   color: var(--color-white);
-  border: var(--border-blue);
+  border: var(--clay-border);
   padding: 8px 12px;
   border-radius: var(--radius-sm);
   font-size: var(--font-size-base);
@@ -60,12 +62,12 @@
 .selector-group select:focus {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.15);
+  box-shadow: 0 0 0 3px rgba(255, 93, 56, 0.16);
 }
 
 .compare-status {
-  background: rgba(6, 21, 41, 0.7);
-  border: var(--border-blue);
+  background: var(--clay-bg);
+  border: var(--clay-border);
   color: var(--color-muted);
   padding: 10px 16px;
   border-radius: var(--radius-sm);
@@ -79,26 +81,17 @@
 /* Summary Metrics */
 .summary-comparison {
   display: flex;
-  gap: var(--space-6);
+  gap: 28px;
 }
 
 .brand-summary-card {
   flex: 1;
-  background: rgba(6, 21, 41, 0.7);
-  border-radius: var(--radius-md);
+  background: var(--clay-bg);
+  border-radius: 14px;
   padding: var(--space-6);
-  border: var(--border-blue);
-  backdrop-filter: blur(10px);
-  transition: all 0.3s ease;
+  border: var(--clay-border);
+  box-shadow: var(--clay-shadow);
 }
-
-.brand-summary-card:hover {
-  border-color: rgba(14, 165, 233, 0.3);
-  box-shadow: 0 0 20px rgba(14, 165, 233, 0.08);
-}
-
-.brand-a-card { border-top: 3px solid #0ea5e9; }
-.brand-b-card { border-top: 3px solid #38bdf8; }
 
 .brand-summary-card h2 {
   font-family: 'Rajdhani', sans-serif;
@@ -113,15 +106,15 @@
 .metric-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--space-4);
+  gap: 18px;
 }
 
 .metric-box {
-  background: rgba(3, 12, 26, 0.6);
+  background: var(--clay-bg-inset);
   padding: var(--space-4);
-  border-radius: var(--radius-sm);
+  border-radius: 10px;
   text-align: center;
-  border: var(--border-blue);
+  border: var(--clay-border);
 }
 
 .metric-box label {
@@ -146,16 +139,16 @@
 /* Charts */
 .charts-row {
   display: flex;
-  gap: var(--space-6);
+  gap: 28px;
 }
 
 .compare-chart-card {
   flex: 1;
-  background: rgba(6, 21, 41, 0.7);
-  border-radius: var(--radius-md);
+  background: var(--clay-bg);
+  border-radius: 14px;
   padding: var(--space-6);
-  border: var(--border-blue);
-  backdrop-filter: blur(10px);
+  border: var(--clay-border);
+  box-shadow: var(--clay-shadow);
 }
 
 .compare-chart-card h3 {
@@ -170,11 +163,11 @@
 
 /* Compare Table */
 .compare-table-card {
-  background: rgba(6, 21, 41, 0.7);
-  border-radius: var(--radius-md);
+  background: var(--clay-bg);
+  border-radius: 14px;
   padding: var(--space-6);
-  border: var(--border-blue);
-  backdrop-filter: blur(10px);
+  border: var(--clay-border);
+  box-shadow: var(--clay-shadow);
 }
 
 .compare-table-card h3 {
@@ -225,13 +218,13 @@
 }
 
 .brand-a-color {
-  color: #0ea5e9;
-  background: rgba(14, 165, 233, 0.12);
+  color: #ffd27d;
+  background: rgba(245, 158, 11, 0.14);
 }
 
 .brand-b-color {
-  color: #38bdf8;
-  background: rgba(56, 189, 248, 0.12);
+  color: #f7f3eb;
+  background: rgba(247, 243, 235, 0.12);
 }
 
 .tie {

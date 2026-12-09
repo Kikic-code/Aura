@@ -199,10 +199,10 @@ function Compare() {
                   <PolarGrid stroke="rgba(255,255,255,0.2)" />
                   <PolarAngleAxis dataKey="subject" tick={{ fill: '#b4beca' }} />
                   <PolarRadiusAxis angle={30} domain={[0, 100]} tick={{ fill: 'rgba(255,255,255,0.4)', fontSize: 10 }} />
-                  <Tooltip contentStyle={{ background: '#0e1420', border: '1px solid rgba(255,255,255,0.1)' }} />
+                  <Tooltip contentStyle={{ background: '#222225', border: '1px solid #333336', borderRadius: '10px' }} />
                   <Legend />
-                  <Radar name={brandAName} dataKey="A" stroke="#3b82f6" fill="#3b82f6" fillOpacity={0.4} />
-                  <Radar name={brandBName} dataKey="B" stroke="#14b8a6" fill="#14b8a6" fillOpacity={0.4} />
+                  <Radar name={brandAName} dataKey="A" stroke="var(--color-primary)" fill="var(--color-primary)" fillOpacity={0.35} />
+                  <Radar name={brandBName} dataKey="B" stroke="#f4f4f5" fill="#f4f4f5" fillOpacity={0.18} />
                 </RadarChart>
               </ResponsiveContainer>
            </div>
@@ -215,10 +215,10 @@ function Compare() {
                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
                    <XAxis dataKey="date" stroke="rgba(255,255,255,0.4)" />
                    <YAxis stroke="rgba(255,255,255,0.4)" domain={['dataMin - 5', 'dataMax + 5']} />
-                   <Tooltip contentStyle={{ background: '#0e1420', border: '1px solid rgba(255,255,255,0.1)' }} />
+                   <Tooltip contentStyle={{ background: '#222225', border: '1px solid #333336', borderRadius: '10px' }} />
                    <Legend />
-                   <Line type="monotone" dataKey="A" name={brandAName} stroke="#3b82f6" strokeWidth={3} dot={{ r: 4 }} activeDot={{ r: 6 }} connectNulls />
-                   <Line type="monotone" dataKey="B" name={brandBName} stroke="#14b8a6" strokeWidth={3} dot={{ r: 4 }} activeDot={{ r: 6 }} connectNulls />
+                   <Line type="monotone" dataKey="A" name={brandAName} stroke="var(--color-primary)" strokeWidth={3} dot={{ r: 4 }} activeDot={{ r: 6 }} connectNulls />
+                   <Line type="monotone" dataKey="B" name={brandBName} stroke="#f4f4f5" strokeWidth={3} dot={{ r: 4 }} activeDot={{ r: 6 }} connectNulls />
                  </LineChart>
               </ResponsiveContainer>
            </div>

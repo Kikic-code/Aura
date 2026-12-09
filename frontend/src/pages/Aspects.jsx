@@ -15,6 +15,9 @@ function Aspects() {
   const [brands, setBrands] = useState([]);
   const [aspectDistribution, setAspectDistribution] = useState([]);
   const [allReviews, setAllReviews] = useState([]);
+  const [showAllSnippets, setShowAllSnippets] = useState(false);
+
+  const INITIAL_SNIPPET_LIMIT = 5;
 
   useEffect(() => {
     const token = localStorage.getItem('auth_token');
@@ -56,11 +59,39 @@ function Aspects() {
     .catch(err => console.error(err));
   }, [activeBrandId]);
 
-  const filteredReviews = allReviews.filter(r => r.aspect === selectedAspect);
+  useEffect(() => {
+    setShowAllSnippets(false);
+  }, [selectedAspect]);
 
-  // Helper to highlight keyword
+  const filteredReviews = allReviews.filter(r => r.aspect === selectedAspect);
+  const visibleReviews = showAllSnippets
+    ? filteredReviews
+    : filteredReviews.slice(0, INITIAL_SNIPPET_LIMIT);
+
+  const escapeRegExp = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  // Extract only the sentence(s) mentioning the aspect (max 2) instead of full review walls
+  const extractRelevantSentences = (text, aspect) => {
+    if (!text) return '';
+    if (!aspect || aspect === 'Loading...') return text;
+    const sentences = text.match(/[^.!?]+[.!?]*/g) || [text];
+    const needle = aspect.toLowerCase();
+    const matches = sentences
+      .map(s => s.trim())
+      .filter(s => s && s.toLowerCase().includes(needle));
+    if (matches.length > 0) {
+      const selected = matches.slice(0, 2).join(' ');
+      return selected.length > 260 ? `${selected.slice(0, 257).trimEnd()}...` : selected;
+    }
+    return text.length > 220 ? `${text.slice(0, 217).trimEnd()}...` : text;
+  };
+
+  // Helper to highlight keyword safely
   const highlightText = (text, highlight) => {
-    const parts = text.split(new RegExp(`(${highlight})`, 'gi'));
+    const snippet = extractRelevantSentences(text, highlight);
+    if (!highlight || highlight === 'Loading...') return snippet;
+    const safePattern = escapeRegExp(highlight);
+    const parts = snippet.split(new RegExp(`(${safePattern})`, 'gi'));
     return parts.map((part, index) => 
       part.toLowerCase() === highlight.toLowerCase() ? 
         <mark key={index} className="highlight-mark">{part}</mark> : part
@@ -137,7 +168,7 @@ function Aspects() {
               <XAxis dataKey="aspect" stroke="rgba(255,255,255,0.4)" />
               <YAxis stroke="rgba(255,255,255,0.4)" />
               <Tooltip 
-                contentStyle={{ background: '#0e1420', border: '1px solid rgba(255,255,255,0.1)' }}
+                contentStyle={{ background: '#222225', border: '1px solid #333336', borderRadius: '10px' }}
                 cursor={{ fill: 'rgba(255,255,255,0.05)' }} 
               />
               <Legend />
@@ -151,11 +182,18 @@ function Aspects() {
           {/* Reviews Row */}
           <div className="aspect-card reviews-list-card" style={{ flexShrink: 0 }}>
           <div className="selected-aspect-header">
-             <h3>Showing reviews mentioning: <span>{selectedAspect}</span></h3>
+             <h3>
+               Sample mentions for: <span>{selectedAspect}</span>
+               {filteredReviews.length > 0 && (
+                 <small className="snippet-count">
+                   Showing {visibleReviews.length} of {filteredReviews.length}
+                 </small>
+               )}
+             </h3>
           </div>
           <div className="reviews-list">
-            {filteredReviews.length > 0 ? (
-              filteredReviews.map(review => (
+            {visibleReviews.length > 0 ? (
+              visibleReviews.map(review => (
                 <div key={review.id} className="review-snippet">
                   {highlightText(review.text, selectedAspect)}
                 </div>
@@ -164,6 +202,19 @@ function Aspects() {
                <div className="no-reviews">No sample reviews available.</div>
             )}
           </div>
+          {filteredReviews.length > INITIAL_SNIPPET_LIMIT && (
+            <div className="snippet-toggle-row">
+              <button
+                type="button"
+                className="snippet-toggle-btn"
+                onClick={() => setShowAllSnippets((prev) => !prev)}
+              >
+                {showAllSnippets
+                  ? 'Show fewer'
+                  : `Show all ${filteredReviews.length} mentions`}
+              </button>
+            </div>
+          )}
           </div>
         </div>
       </main>

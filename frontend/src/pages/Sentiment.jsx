@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
 import { AreaChart, Area, PieChart, Pie, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid, Legend } from 'recharts';
 import TopNav from '../components/TopNav';
 import { ScrollTypewriter } from '../components/ScrollTypewriter';
@@ -89,18 +90,31 @@ function Sentiment() {
       <TopNav />
 
       <main className="dashboard-main sentiment-main">
-        {/* Filters Bar */}
+        {/* Compact Segmented Source Filter */}
         <div className="filters-bar">
-          <div className="source-toggles">
-            {sources.map(source => (
-              <button 
-                key={source} 
-                className={`toggle-btn ${sourceFilter === source ? 'active' : ''}`}
-                onClick={() => setSourceFilter(source)}
-              >
-                {source}
-              </button>
-            ))}
+          <div className="source-toggles" role="tablist" aria-label="Filter by source">
+            {sources.map(source => {
+              const isActive = sourceFilter === source;
+              return (
+                <button
+                  key={source}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  className={`toggle-btn ${isActive ? 'active' : ''}`}
+                  onClick={() => setSourceFilter(source)}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="analyticsSourcePill"
+                      className="toggle-pill-active"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    />
+                  )}
+                  <span className="toggle-btn-label">{source}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -120,7 +134,7 @@ function Sentiment() {
                     dataKey="value"
                     label={({percent}) => `${(percent * 100).toFixed(0)}%`}
                   />
-                  <Tooltip contentStyle={{ background: '#0e1420', border: '1px solid rgba(255,255,255,0.1)' }}/>
+                  <Tooltip contentStyle={{ background: '#222225', border: '1px solid #333336', borderRadius: '10px' }}/>
                   <Legend />
                 </PieChart>
               </ResponsiveContainer>
@@ -132,16 +146,16 @@ function Sentiment() {
               <AreaChart data={polarityData}>
                 <defs>
                   <linearGradient id="colorScore" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#4f46e5" stopOpacity={0.8}/>
-                    <stop offset="95%" stopColor="#4f46e5" stopOpacity={0}/>
+                    <stop offset="5%" stopColor="var(--color-primary)" stopOpacity={0.65}/>
+                    <stop offset="95%" stopColor="var(--color-primary)" stopOpacity={0}/>
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
                 <XAxis dataKey="date" stroke="rgba(255,255,255,0.4)" />
                 <YAxis stroke="rgba(255,255,255,0.4)" domain={[-1, 1]} />
-                <Tooltip contentStyle={{ background: '#0e1420', border: '1px solid rgba(255,255,255,0.1)' }} />
+                <Tooltip contentStyle={{ background: '#222225', border: '1px solid #333336', borderRadius: '10px' }} />
                 {/* Zero line */}
-                <Area type="monotone" dataKey="score" stroke="#4f46e5" fillOpacity={1} fill="url(#colorScore)" />
+                <Area type="monotone" dataKey="score" stroke="var(--color-primary)" fillOpacity={1} fill="url(#colorScore)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>

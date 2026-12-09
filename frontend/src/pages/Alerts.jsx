@@ -148,11 +148,11 @@ function Alerts() {
                       <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
                       <XAxis dataKey="day" stroke="rgba(255,255,255,0.4)" fontSize={12} />
                       <YAxis stroke="rgba(255,255,255,0.4)" fontSize={12} domain={[0, 100]}/>
-                      <Tooltip contentStyle={{ background: '#0e1420', border: '1px solid rgba(255,255,255,0.1)' }} />
+                      <Tooltip contentStyle={{ background: '#222225', border: '1px solid #333336', borderRadius: '10px' }} />
                       <Line 
                          type="monotone" 
                          dataKey="score" 
-                         stroke="#4f46e5" 
+                         stroke="var(--color-primary)" 
                          strokeWidth={3}
                          dot={false}
                       />

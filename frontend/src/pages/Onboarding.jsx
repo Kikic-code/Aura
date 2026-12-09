@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Check, X } from 'lucide-react';
 import { ScrollTypewriter } from '../components/ScrollTypewriter';
+import { HeroCoinStage } from '../components/HeroCoinStage';
 import '../styles/onboarding.css';
 
 function ChipInput({ value, onChange, placeholder }) {
@@ -298,6 +299,7 @@ function Onboarding() {
 
   return (
     <div className="onboarding-page">
+      <HeroCoinStage variant="onboarding" />
       <div className="onboarding-header-area">
          {renderProgress()}
       </div>

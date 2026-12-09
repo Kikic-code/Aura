@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react';
 import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import '../styles/login.css';
-import auraHeroImage from '../../assets/aura.png';
 import img1 from '../../assets/aspects.png';
 import img2 from '../../assets/comp.png';
 import img3 from '../../assets/entity.png';
@@ -12,23 +11,20 @@ import img6 from '../../assets/strategy.png';
 import img7 from '../../assets/vibe.png';
 import img8 from '../../assets/youtube.png';
 
-// Mathematically shifted array to prevent duplicates appearing near each other in a 4-column CSS layout.
-const TILE_IMAGES = [
-  // Col 1
-  img1, img2, img3, img4, img5, img6, img7, img8,
-  // Col 2
-  img4, img5, img6, img7, img8, img1, img2, img3,
-  // Col 3
-  img7, img8, img1, img2, img3, img4, img5, img6,
-  // Col 4
-  img2, img3, img4, img5, img6, img7, img8, img1
+const DIAGONAL_COLUMNS = [
+  [img1, img2, img3, img4, img5, img6],
+  [img4, img5, img6, img7, img8, img1],
+  [img7, img8, img1, img2, img3, img4],
+  [img2, img3, img4, img5, img6, img7],
+  [img5, img6, img7, img8, img1, img2],
 ];
 
 const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
-function Login() {
+function Login({ initialMode = 'login' }) {
   const navigate = useNavigate();
+  const [mode, setMode] = useState(initialMode);
   const [error, setError] = useState(null);
   const [rateLimitError, setRateLimitError] = useState(null);
   const [info, setInfo] = useState(null);
@@ -37,6 +33,15 @@ function Login() {
   const [otp, setOtp] = useState('');
   const [otpRequested, setOtpRequested] = useState(false);
   const [resendCountdown, setResendCountdown] = useState(0);
+
+  useEffect(() => {
+    setMode(initialMode);
+    setOtpRequested(false);
+    setOtp('');
+    setError(null);
+    setRateLimitError(null);
+    setInfo(null);
+  }, [initialMode]);
 
   useEffect(() => {
     if (resendCountdown <= 0) return undefined;
@@ -88,6 +93,18 @@ function Login() {
 
       if (response.ok) {
         const authData = await response.json();
+        if (!authData?.user?.picture && credentialResponse?.credential) {
+          try {
+            const payloadSegment = credentialResponse.credential.split('.')[1];
+            const base64 = payloadSegment.replace(/-/g, '+').replace(/_/g, '/');
+            const decoded = JSON.parse(atob(base64));
+            if (decoded?.picture) {
+              authData.user = { ...authData.user, picture: decoded.picture };
+            }
+          } catch {
+            // ignore token decode failure
+          }
+        }
         await completeLogin(authData);
       } else {
         const errorData = await response.json();
@@ -211,15 +228,24 @@ function Login() {
   return (
     <GoogleOAuthProvider clientId={clientId || ''}>
       <div className="login-page">
+        <Link to="/" className="login-back-home">
+          ← Back to Aura
+        </Link>
+
+        {/* Centered Solid Auth Card On Top */}
         <div className="login-form-panel">
           <div className="login-form-inner">
-
             <div className="login-header">
-              <h1 className="login-title">AURA</h1>
+              <span className="login-brand-wordmark">AURA</span>
+              <h1 className="login-title">
+                {mode === 'register' ? 'Create your free account' : 'Sign in to your workspace'}
+              </h1>
+              <p className="login-subtitle">
+                {mode === 'register'
+                  ? 'Start tracking brand sentiment across YouTube, Reddit, News, and blogs.'
+                  : 'Revealing the emotional atmosphere around brands'}
+              </p>
             </div>
-            <p className="login-subtitle">
-              " Revealing the emotional atmosphere around brands "
-            </p>
 
             {clientId ? (
               <>
@@ -229,9 +255,9 @@ function Login() {
                       onError={() => setError('Google login failed.')}
                       theme="outline"
                       size="large"
-                      text="continue_with"
+                      text={mode === 'register' ? 'signup_with' : 'continue_with'}
                       shape="rectangular"
-                      width="384"
+                      width="340"
                     />
                 </div>
 
@@ -266,7 +292,7 @@ function Login() {
                   onChange={(e) => setEmail(e.target.value)}
                 />
                 <button type="submit" className="login-continue-btn" disabled={loading}>
-                  Send verification code
+                  {mode === 'register' ? 'Create account with email' : 'Send verification code'}
                 </button>
               </form>
             ) : (
@@ -316,29 +342,39 @@ function Login() {
 
             <p className="login-legal">
               By continuing, you agree to Aura&apos;s{' '}
-              <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>.
+              <Link to="/terms">Terms of Service</Link> and <Link to="/privacy">Privacy Policy</Link>.
+            </p>
+
+            <p className="login-switch-mode">
+              {mode === 'register' ? (
+                <>
+                  Already have an account? <Link to="/login">Sign in</Link>
+                </>
+              ) : (
+                <>
+                  New to Aura? <Link to="/register">Register</Link>
+                </>
+              )}
             </p>
           </div>
         </div>
 
-        <div className="login-visual-panel canva-grid-panel">
-          {/* background tiles */}
-          <div className="canva-grid-container">
-            <div className="canva-grid-track">
-              {TILE_IMAGES.map((src, i) => (
-                <div key={i} className="canva-grid-item">
-                  <img src={src} alt="Brand asset tile" loading="lazy" />
-                </div>
-              ))}
-              {/* Duplicate for infinite scroll if wanted, or just more tiles */}
-              {TILE_IMAGES.map((src, i) => (
-                <div key={`dup-${i}`} className="canva-grid-item">
-                  <img src={src} alt="Brand asset tile" loading="lazy" />
-                </div>
-              ))}
-            </div>
+        {/* Right Panel: Diagonal Motion Asset Collage */}
+        <div className="login-visual-panel" aria-hidden="true">
+          <div className="diag-collage-stage">
+            {DIAGONAL_COLUMNS.map((colImages, colIdx) => (
+              <div
+                key={colIdx}
+                className={`diag-col ${colIdx % 2 === 0 ? 'diag-up' : 'diag-down'}`}
+              >
+                {[...colImages, ...colImages].map((src, i) => (
+                  <div key={i} className="canva-grid-item">
+                    <img src={src} alt="" loading="lazy" />
+                  </div>
+                ))}
+              </div>
+            ))}
           </div>
-
         </div>
       </div>
     </GoogleOAuthProvider>

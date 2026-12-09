@@ -1,104 +1,227 @@
-.topnav {
+/* Left Side Navigation Drawer + Atmospheric Pixel-Cube Banner */
+
+:root {
+    --drawer-width: 244px;
+}
+
+/* ── Left Drawer Sidebar ── */
+.side-drawer {
     position: fixed;
     top: 0;
     left: 0;
-    right: 0;
-    height: 72px;
-    background: rgba(6, 21, 41, 0.6);
-    backdrop-filter: blur(16px);
-    border-bottom: 1px solid rgba(14, 165, 233, 0.15);
+    bottom: 0;
+    width: var(--drawer-width);
+    background: var(--drawer-bg);
+    border-right: var(--clay-border);
+    box-shadow: none;
+    display: flex;
+    flex-direction: column;
+    padding: 18px 12px;
+    z-index: 900;
+    transition: width 0.25s cubic-bezier(0.22, 1, 0.36, 1), transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.drawer-top {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 var(--space-6);
-    z-index: 1000;
+    gap: 8px;
+    padding: 4px 4px 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    margin-bottom: 16px;
 }
 
-/* Logo */
-.topnav-logo {
+.side-drawer.collapsed .drawer-top {
+    flex-direction: column;
+    gap: 12px;
+    padding-bottom: 16px;
+}
+
+.drawer-brand-btn {
     display: flex;
     align-items: center;
-    gap: 12px;
-    width: 220px;
+    gap: 10px;
+    background: transparent;
+    border: none;
+    padding: 4px;
+    cursor: pointer;
 }
 
-.topnav-logo .logo-icon {
+.drawer-brand-mark {
     width: 32px;
     height: 32px;
-    background: linear-gradient(135deg, #0ea5e9 0%, #38bdf8 100%);
-    border-radius: 8px;
+    border-radius: 9px;
+    background: var(--color-primary);
+    color: #ffffff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+    font-family: var(--font-family-display);
+    font-weight: 700;
+    font-size: 1rem;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-weight: 800;
-    font-size: 1.1rem;
-    color: #fff;
-    box-shadow: 0 0 15px rgba(14, 165, 233, 0.4);
+    box-shadow: 0 2px 10px var(--color-primary-glow);
+    flex-shrink: 0;
 }
 
-.topnav-logo span {
-    font-family: 'Rajdhani', sans-serif;
-    font-size: 1.4rem;
+.drawer-brand-text {
+    font-family: var(--font-family-display);
     font-weight: 700;
-    letter-spacing: 0.15em;
-    color: #fff;
+    font-size: 1.05rem;
+    letter-spacing: 0.22em;
+    color: var(--color-white);
 }
 
-/* Center Nav Pills */
-.topnav-nav {
+.drawer-collapse-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: var(--color-muted);
     display: flex;
     align-items: center;
-    gap: 8px;
-    background: rgba(3, 12, 26, 0.4);
-    padding: 6px;
-    border-radius: 999px;
-    border: 1px solid rgba(14, 165, 233, 0.1);
+    justify-content: center;
+    transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+    flex-shrink: 0;
 }
 
-.nav-pill {
+.drawer-collapse-btn:hover {
+    color: var(--color-white);
+    background: #222225;
+    border-color: #343438;
+}
+
+.drawer-nav {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    overflow-y: auto;
+}
+
+.drawer-item {
+    position: relative;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 14px;
+    border-radius: 14px;
     background: transparent;
-    border: none;
+    border: 1px solid transparent;
     color: var(--color-muted);
-    padding: 8px 20px;
-    border-radius: 999px;
-    font-family: 'Rajdhani', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 500;
+    text-align: left;
+    transition: all 0.2s ease;
+}
+
+.side-drawer.collapsed .drawer-item {
+    justify-content: center;
+    padding: 12px 0;
+}
+
+.drawer-item:hover {
+    color: var(--color-white);
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.drawer-item.active {
+    color: var(--color-white);
     font-weight: 600;
-    font-size: 0.9rem;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    cursor: pointer;
-    transition: all 0.3s ease;
+    background: #222225;
+    border-color: #2f2f32;
+    box-shadow: none;
 }
 
-.nav-pill:hover {
-    color: #fff;
-    background: rgba(14, 165, 233, 0.08);
+.drawer-item.active .drawer-item-icon {
+    color: var(--color-primary);
 }
 
-.nav-pill.active {
-    background: linear-gradient(135deg, #0ea5e9, #38bdf8);
-    color: #fff;
-    box-shadow: 0 4px 12px rgba(14, 165, 233, 0.35);
+.drawer-item-icon {
+    flex-shrink: 0;
 }
 
-/* Right Controls - Unified Pill */
+.drawer-item-label {
+    white-space: nowrap;
+}
+
+.drawer-bottom {
+    padding-top: 14px;
+    margin-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.drawer-logout:hover {
+    color: #fca5a5;
+    background: rgba(239, 68, 68, 0.1);
+}
+
+.mobile-only,
+.mobile-menu-trigger,
+.drawer-mobile-overlay {
+    display: none;
+}
+
+/* ── Top Atmospheric Pixel-Cube Banner ── */
+.top-banner {
+    position: relative;
+    width: 100%;
+    background: transparent;
+    border-bottom: none;
+    overflow: hidden;
+    z-index: 20;
+    flex-shrink: 0;
+}
+
+.top-banner-inner {
+    position: relative;
+    z-index: 2;
+    max-width: 1380px;
+    margin: 0 auto;
+    padding: 20px var(--space-8) 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.top-utility-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.top-date-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.84rem;
+    color: var(--color-muted);
+}
+
+.top-date-text {
+    color: rgba(226, 232, 240, 0.78);
+    font-size: 0.82rem;
+}
+
 .topnav-right-pill {
     display: flex;
     align-items: center;
     gap: 8px;
-    background: rgba(3, 12, 26, 0.4);
-    padding: 6px;
-    border-radius: 999px;
-    border: 1px solid rgba(14, 165, 233, 0.1);
 }
 
 .icon-btn {
-    background: transparent;
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    background: #13161b;
+    border: 1px solid rgba(255, 255, 255, 0.08);
     color: var(--color-muted);
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -108,47 +231,47 @@
 
 .icon-btn:hover {
     color: #fff;
-    background: rgba(14, 165, 233, 0.1);
-    border-color: rgba(14, 165, 233, 0.2);
+    background: rgba(245, 158, 11, 0.12);
+    border-color: rgba(245, 158, 11, 0.35);
 }
 
 .user-profile-group {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 4px 16px 4px 4px;
-    background: rgba(255, 255, 255, 0.03);
-    border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    gap: 10px;
+    padding: 3px 12px 3px 4px;
+    background: #161617;
+    border-radius: 10px;
+    border: 1px solid #262628;
     cursor: pointer;
     transition: all 0.2s;
-    margin: 0 4px;
 }
 
 .user-profile-group:hover {
-    background: rgba(14, 165, 233, 0.06);
-    border-color: rgba(14, 165, 233, 0.15);
+    background: rgba(245, 158, 11, 0.1);
+    border-color: rgba(245, 158, 11, 0.3);
 }
 
 .user-avatar {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
     object-fit: cover;
-    border: 2px solid rgba(14, 165, 233, 0.3);
+    border: 1px solid rgba(245, 158, 11, 0.35);
 }
 
 .avatar-fallback {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    background: linear-gradient(135deg, #ffd27d, #f59e0b);
     display: flex;
     align-items: center;
     justify-content: center;
     font-weight: 700;
-    color: #fff;
-    font-family: 'Rajdhani', sans-serif;
+    font-size: 0.8rem;
+    color: #050911;
+    font-family: var(--font-family-display);
 }
 
 .user-info {
@@ -158,11 +281,10 @@
 }
 
 .user-name {
-    font-family: 'Rajdhani', sans-serif;
-    font-weight: 700;
-    font-size: 0.85rem;
-    color: #fff;
-    letter-spacing: 0.03em;
+    font-family: var(--font-family-display);
+    font-weight: 600;
+    font-size: 0.8rem;
+    color: var(--color-white);
     line-height: 1.1;
 }
 
@@ -171,10 +293,105 @@
     color: var(--color-muted);
 }
 
-@media (max-width: 1024px) {
-    .user-info { display: none; }
+/* Greeting Row */
+.top-greeting-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
 }
 
-@media (max-width: 768px) {
-    .topnav-nav { display: none; }
+.top-greeting-main {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.top-greeting-title {
+    font-family: var(--font-family-display);
+    font-size: clamp(1.75rem, 3vw, 2.3rem);
+    font-weight: 600;
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    color: var(--color-white);
+}
+
+.top-greeting-accent {
+    font-style: italic;
+    font-weight: 700;
+    color: var(--color-primary);
+}
+
+.top-status-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.top-status-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    border-radius: 8px;
+    background: var(--clay-bg);
+    border: var(--clay-border);
+    font-size: 0.78rem;
+    color: var(--color-muted);
+}
+
+.top-status-chip strong {
+    font-family: var(--font-family-mono);
+    color: var(--color-white);
+}
+
+.top-status-chip.pos strong { color: #4ade80; }
+.top-status-chip.neg strong { color: #fca5a5; }
+.top-status-chip.amber strong { color: var(--color-primary-bright); }
+
+.top-tabs-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+@media (max-width: 960px) {
+    .desktop-only {
+        display: none;
+    }
+
+    .mobile-only {
+        display: flex;
+    }
+
+    .mobile-menu-trigger {
+        display: flex;
+    }
+
+    .side-drawer {
+        width: 256px !important;
+        transform: translateX(-100%);
+    }
+
+    .side-drawer.mobile-open {
+        transform: translateX(0);
+    }
+
+    .drawer-mobile-overlay {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(2, 4, 8, 0.72);
+        backdrop-filter: blur(4px);
+        z-index: 890;
+    }
+
+    .top-banner-inner {
+        padding: 16px var(--space-4) 20px;
+    }
+
+    .user-info {
+        display: none;
+    }
 }

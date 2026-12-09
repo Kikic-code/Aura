@@ -1,33 +1,84 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import {
+  LayoutDashboard,
+  LineChart,
+  Layers,
+  BellRing,
+  GitCompare,
+  Briefcase,
+  User,
+  LogOut,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Menu,
+  X,
+} from 'lucide-react';
+import { HeroCoinStage } from './HeroCoinStage';
+import { AuraWaveCanvas } from './AuraWaveCanvas';
 import '../styles/topnav.css';
 import clickSoundFile from '../../assets/mixkit-modern-technology-select-3124.wav';
-
-import auraLogo from '../../assets/AURA LOGO.png';
 
 // Use Web Audio API for true zero-latency playback
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 let clickBuffer = null;
 
-// Fetch and decode the audio file straight into RAM immediately when the app loads
 fetch(clickSoundFile)
-  .then(res => res.arrayBuffer())
-  .then(data => audioCtx.decodeAudioData(data))
-  .then(buffer => { clickBuffer = buffer; })
-  .catch(err => console.error("Audio load failed:", err));
+  .then((res) => res.arrayBuffer())
+  .then((data) => audioCtx.decodeAudioData(data))
+  .then((buffer) => {
+    clickBuffer = buffer;
+  })
+  .catch(() => {});
 
-function TopNav() {
+function getGreeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good Morning,';
+  if (hour < 17) return 'Good Afternoon,';
+  return 'Good Evening,';
+}
+
+function getFormattedDate() {
+  return new Date().toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
+function getNameFromEmail(email) {
+  if (!email || typeof email !== 'string' || !email.includes('@')) return '';
+  const local = email.split('@')[0].trim();
+  const tokens = local
+    .split(/[._-]+/)
+    .map((part) => part.replace(/\d+/g, '').trim())
+    .filter(Boolean);
+  if (tokens.length === 0) return '';
+  const primary = tokens[0].length === 1 && tokens[1] ? tokens[1] : tokens[0];
+  return primary.charAt(0).toUpperCase() + primary.slice(1).toLowerCase();
+}
+
+function TopNav({ brandName, badges = [], rightControls = null }) {
   const navigate = useNavigate();
-  const [user] = useState(JSON.parse(localStorage.getItem('user') || '{}'));
-  const userInitial = (user?.name || 'U').trim().charAt(0).toUpperCase();
+  const location = useLocation();
+  const [user] = useState(() => JSON.parse(localStorage.getItem('user') || '{}'));
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('drawer_collapsed') === 'true');
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--drawer-width', collapsed ? '76px' : '244px');
+    localStorage.setItem('drawer_collapsed', String(collapsed));
+  }, [collapsed]);
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [location.pathname]);
 
   const playSound = () => {
-    // Browsers suspend audio contexts until first user interaction; resume if needed
     if (audioCtx.state === 'suspended') {
       audioCtx.resume();
     }
-    
-    // Play from the pre-decoded RAM buffer
     if (clickBuffer) {
       const source = audioCtx.createBufferSource();
       source.buffer = clickBuffer;
@@ -36,70 +87,170 @@ function TopNav() {
     }
   };
 
+  const handleNav = (path) => {
+    playSound();
+    setMobileOpen(false);
+    navigate(path);
+  };
+
   const handleLogout = () => {
     playSound();
     localStorage.removeItem('auth_token');
     localStorage.removeItem('user');
-    navigate('/');
+    navigate('/login');
   };
 
   const navLinks = [
-    { label: 'Dashboard',     path: '/dashboard' },
-    { label: 'Analytics',     path: '/sentiment' },
-    { label: 'Aspects',       path: '/aspects' },
-    { label: 'Alerts',        path: '/alerts' },
-    { label: 'Compare',       path: '/compare' },
+    { label: 'Overview', path: '/dashboard', icon: LayoutDashboard },
+    { label: 'Analytics', path: '/sentiment', icon: LineChart },
+    { label: 'Aspects', path: '/aspects', icon: Layers },
+    { label: 'Alerts', path: '/alerts', icon: BellRing },
+    { label: 'Compare', path: '/compare', icon: GitCompare },
+    { label: 'Brand Info', path: '/business-info', icon: Briefcase },
   ];
 
+  const displayName =
+    getNameFromEmail(user?.email) ||
+    (user?.name ? user.name.split(' ')[0] : '') ||
+    brandName ||
+    'Workspace';
+
   return (
-    <header className="topnav">
-      {/* Logo */}
-      <div className="topnav-logo" style={{ display: 'flex', alignItems: 'center' }}>
-        <img src={auraLogo} alt="Aura Logo" style={{ height: '60px', width: 'auto', objectFit: 'contain' }} />
-      </div>
+    <>
+      <AuraWaveCanvas mood="amber" intensity={0.9} />
 
-      {/* Navigation Pills */}
-      <nav className="topnav-nav">
-        {navLinks.map((link) => {
-          const isActive = window.location.pathname === link.path;
-          return (
-            <button
-              key={link.path}
-              className={`nav-pill ${isActive ? 'active' : ''}`}
-              onClick={() => {
-                playSound();
-                navigate(link.path);
-              }}
-            >
-              {link.label}
-            </button>
-          );
-        })}
-      </nav>
+      {/* Mobile Drawer Backdrop */}
+      {mobileOpen && (
+        <div
+          className="drawer-mobile-overlay"
+          onClick={() => setMobileOpen(false)}
+          aria-hidden="true"
+        />
+      )}
 
-      {/* Right Controls - Unified Pill */}
-      <div className="topnav-right-pill">
-        <button className="icon-btn" title="Business Info" onClick={() => { playSound(); navigate('/business-info'); }}>
-          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
-        </button>
+      {/* Left Side Navigation Drawer */}
+      <aside
+        className={`side-drawer ${collapsed ? 'collapsed' : ''} ${mobileOpen ? 'mobile-open' : ''}`}
+        aria-label="Workspace navigation"
+      >
+        <div className="drawer-top">
+          <button
+            type="button"
+            className="drawer-brand-btn"
+            onClick={() => handleNav('/dashboard')}
+            title="Aura Overview"
+          >
+            <span className="drawer-brand-mark">A</span>
+            {!collapsed && <span className="drawer-brand-text">AURA</span>}
+          </button>
 
-        <div className="user-profile-group" onClick={() => { playSound(); navigate('/profile'); }}>
-          {user?.picture ? (
-            <img src={user.picture} alt={user.name || 'User'} className="user-avatar" />
-          ) : (
-            <span className="avatar-fallback">{userInitial}</span>
-          )}
-          <div className="user-info">
-            <span className="user-name">{user.name || 'Jhontosan'}</span>
-            <span className="user-email">{user.email || 'Jhontosan@mail.com'}</span>
+          <button
+            type="button"
+            className="drawer-collapse-btn desktop-only"
+            onClick={() => {
+              playSound();
+              setCollapsed((prev) => !prev);
+            }}
+            title={collapsed ? 'Expand drawer' : 'Collapse drawer'}
+            aria-label={collapsed ? 'Expand navigation drawer' : 'Collapse navigation drawer'}
+          >
+            {collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
+          </button>
+
+          <button
+            type="button"
+            className="drawer-collapse-btn mobile-only"
+            onClick={() => setMobileOpen(false)}
+            aria-label="Close navigation drawer"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        <nav className="drawer-nav">
+          {navLinks.map((link) => {
+            const Icon = link.icon;
+            const isActive = location.pathname === link.path;
+            return (
+              <button
+                key={link.path}
+                type="button"
+                className={`drawer-item ${isActive ? 'active' : ''}`}
+                onClick={() => handleNav(link.path)}
+                title={collapsed ? link.label : undefined}
+              >
+                <Icon size={18} className="drawer-item-icon" />
+                {!collapsed && <span className="drawer-item-label">{link.label}</span>}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="drawer-bottom">
+          <button
+            type="button"
+            className={`drawer-item ${location.pathname === '/profile' ? 'active' : ''}`}
+            onClick={() => handleNav('/profile')}
+            title={collapsed ? 'Profile' : undefined}
+          >
+            <User size={18} className="drawer-item-icon" />
+            {!collapsed && <span className="drawer-item-label">Profile</span>}
+          </button>
+
+          <button
+            type="button"
+            className="drawer-item drawer-logout"
+            onClick={handleLogout}
+            title={collapsed ? 'Logout' : undefined}
+          >
+            <LogOut size={18} className="drawer-item-icon" />
+            {!collapsed && <span className="drawer-item-label">Logout</span>}
+          </button>
+        </div>
+      </aside>
+
+      {/* Top Atmospheric Pixel-Cube Banner */}
+      <header className="top-banner">
+        <HeroCoinStage variant="banner" />
+
+        <div className="top-banner-inner">
+          <div className="top-utility-row">
+            <div className="top-date-brand">
+              <button
+                type="button"
+                className="icon-btn mobile-menu-trigger"
+                onClick={() => setMobileOpen(true)}
+                aria-label="Open navigation menu"
+              >
+                <Menu size={17} />
+              </button>
+              <span className="top-date-text">{getFormattedDate()}</span>
+            </div>
+          </div>
+
+          <div className="top-greeting-row">
+            <div className="top-greeting-main">
+              <h1 className="top-greeting-title">
+                <span>{getGreeting()}</span>{' '}
+                <em className="top-greeting-accent">{displayName}</em>
+              </h1>
+
+              {badges.length > 0 && (
+                <div className="top-status-chips">
+                  {badges.map((b, i) => (
+                    <span key={i} className={`top-status-chip ${b.tone || ''}`}>
+                      {b.label} <strong>{b.value}</strong>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {rightControls && <div className="top-tabs-actions">{rightControls}</div>}
           </div>
         </div>
-        
-        <button className="icon-btn settings-btn" onClick={handleLogout} title="Logout">
-          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
-        </button>
-      </div>
-    </header>
+      </header>
+    </>
   );
 }
 

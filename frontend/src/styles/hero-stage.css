@@ -1,0 +1,45 @@
+/* Full-bleed Pixel-Cube Matrix Backdrop for Hero & Footer */
+
+.hero-cube-backdrop {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.hero-cube-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.hero-cube-vignette {
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(ellipse 52% 46% at 50% 46%, color-mix(in srgb, var(--app-canvas) 74%, transparent) 0%, color-mix(in srgb, var(--app-canvas) 15%, transparent) 70%, transparent 100%),
+        linear-gradient(180deg, color-mix(in srgb, var(--app-canvas) 35%, transparent) 0%, transparent 18%, transparent 82%, var(--app-canvas) 100%);
+}
+
+.hero-cube-vignette.is-footer {
+    background:
+        linear-gradient(180deg, var(--app-canvas) 0%, color-mix(in srgb, var(--app-canvas) 45%, transparent) 28%, color-mix(in srgb, var(--app-canvas) 62%, transparent) 100%);
+}
+
+.top-banner .hero-cube-backdrop {
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 42%, rgba(0, 0, 0, 0.45) 74%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 0%, #000 42%, rgba(0, 0, 0, 0.45) 74%, transparent 100%);
+}
+
+.hero-cube-vignette.is-banner {
+    background:
+        radial-gradient(ellipse 55% 85% at 18% 45%, color-mix(in srgb, var(--app-canvas) 45%, transparent) 0%, transparent 72%);
+}
+
+.hero-cube-vignette.is-onboarding {
+    background:
+        radial-gradient(ellipse 52% 58% at 50% 52%, color-mix(in srgb, var(--app-canvas) 72%, transparent) 0%, transparent 78%);
+}

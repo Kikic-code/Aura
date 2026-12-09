@@ -1,4 +1,9 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import Landing from './pages/Landing';
+import Pricing from './pages/Pricing';
+import Legal from './pages/Legal';
+import NotFound from './pages/NotFound';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Profile from './pages/Profile';
@@ -9,13 +14,37 @@ import Compare from './pages/Compare';
 import Onboarding from './pages/Onboarding';
 import BusinessInfo from './pages/BusinessInfo';
 import ProtectedRoute from './components/ProtectedRoute';
+import { CookingSplash } from './components/CookingSplash';
 import './styles/theme.css';
 
-function App() {
+function AppRoutes() {
+  const location = useLocation();
+  const isFirstMount = useRef(true);
+  const [showSplash, setShowSplash] = useState(true);
+
+  useEffect(() => {
+    setShowSplash(true);
+    const duration = isFirstMount.current ? 1150 : 600;
+    isFirstMount.current = false;
+
+    const timer = setTimeout(() => {
+      setShowSplash(false);
+    }, duration);
+
+    return () => clearTimeout(timer);
+  }, [location.pathname]);
+
   return (
-    <BrowserRouter>
+    <>
+      <CookingSplash visible={showSplash} />
       <Routes>
-        <Route path="/" element={<Login />} />
+        <Route path="/" element={<Landing />} />
+        <Route path="/pricing" element={<Pricing />} />
+        <Route path="/login" element={<Login initialMode="login" />} />
+        <Route path="/register" element={<Login initialMode="register" />} />
+        <Route path="/terms" element={<Legal type="terms" />} />
+        <Route path="/privacy" element={<Legal type="privacy" />} />
+
         <Route
           path="/dashboard"
           element={
@@ -80,7 +109,17 @@ function App() {
             </ProtectedRoute>
           }
         />
+
+        <Route path="*" element={<NotFound />} />
       </Routes>
+    </>
+  );
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <AppRoutes />
     </BrowserRouter>
   );
 }

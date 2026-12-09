@@ -55,10 +55,10 @@ export const ScrollTypewriter = ({ text, speed = 50, className = "" }) => {
       {displayedText.length < text.length && (
         <span 
           style={{ 
-            borderRight: '2px solid #38bdf8', 
+            borderRight: '2px solid #ffd27d', 
             marginLeft: '2px',
             animation: 'pulse 1s infinite',
-            WebkitTextFillColor: '#38bdf8' // ensure cursor ignores parent transparent gradients
+            WebkitTextFillColor: '#ffd27d' // ensure cursor ignores parent transparent gradients
           }}
         >
           &nbsp;

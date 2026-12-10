@@ -48,7 +48,7 @@ rich==15.0.0
 rsa==4.9.1
 scikit-learn==1.8.0
 scipy==1.17.1
-setuptools==83.0.0
+setuptools==84.2.1
 sgmllib3k==1.0.0
 shellingham==1.5.4
 six==1.17.0

@@ -2,7 +2,8 @@ import os
 from datetime import datetime, timedelta
 from typing import Optional
 
-from jose import JWTError, jwt
+import jwt
+from jwt import InvalidTokenError
 from dotenv import load_dotenv
 
 from fastapi import Depends, HTTPException, status
@@ -43,7 +44,7 @@ def verify_token(token: str):
 
         return payload
 
-    except JWTError:
+    except InvalidTokenError:
         return None
 
 security = HTTPBearer()

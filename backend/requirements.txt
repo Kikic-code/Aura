@@ -17,7 +17,7 @@ email-validator==2.3.0
 
 fastapi==0.135.3
 feedparser==6.0.12
-filelock==3.25.2
+filelock==4.4.2
 fsspec==2026.9.0
 greenlet==3.4.0
 h11==0.16.0
@@ -38,7 +38,7 @@ packaging==26.0
 pandas==3.0.2
 preshed==3.0.13
 psycopg2-binary==2.9.11
-pyasn1==0.6.4
+pyasn1==0.6.5
 pycparser==3.0
 pydantic==2.12.5
 pydantic_core==2.41.5

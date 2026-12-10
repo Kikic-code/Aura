@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Body, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import func, cast, Date
 from typing import List
@@ -9,7 +9,7 @@ from database import get_db
 from models import User, Brand, RawReview, SentimentResult, EmotionResult, AspectResult, Alert, AiSuggestion
 from schemas import BrandCreate, BrandRead
 from auth import get_current_user
-from scrapers.scraper_manager import run_scrape_only
+from scrapers.scraper_manager import VALID_SOURCES, run_scrape_only
 from nlp.worker import run_ai_worker, active_workers
 import threading
 from pydantic import BaseModel
@@ -21,6 +21,10 @@ from nlp.sarcasm_model import detect_sarcasm
 class PlaygroundRequest(BaseModel):
     text: str
     aspects: list[str] = []
+
+
+class CollectRequest(BaseModel):
+    sources: list[str] | None = None
 
 router = APIRouter(prefix="/brands", tags=["brands"])
 
@@ -440,6 +444,8 @@ def update_brand(
 @router.post("/{brand_id}/collect")
 def collect_brand_data(
     brand_id: int,
+    req: CollectRequest | None = Body(default=None),
+    sources: List[str] | None = Query(default=None),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
@@ -450,15 +456,38 @@ def collect_brand_data(
     if brand_id in active_workers:
         raise HTTPException(status_code=409, detail="AI worker already running for this brand. Check /worker_progress.")
 
-    inserted = run_scrape_only(brand_id, db)
+    requested = req.sources if (req and req.sources is not None) else sources
+    if requested is not None:
+        normalized = []
+        for item in requested:
+            key = (item or "").strip().lower()
+            if key and key not in normalized:
+                normalized.append(key)
+        invalid = [k for k in normalized if k not in VALID_SOURCES]
+        if invalid:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid data source(s): {', '.join(invalid)}. Valid options: {', '.join(VALID_SOURCES)}."
+            )
+        if not normalized:
+            raise HTTPException(status_code=400, detail="Select at least one data source to collect.")
+        active_sources = normalized
+    else:
+        brand_sources = brand.data_sources or {}
+        active_sources = [k for k in VALID_SOURCES if brand_sources.get(k)]
+        if not active_sources:
+            raise HTTPException(status_code=400, detail="No enabled data sources configured for this brand.")
+
+    inserted = run_scrape_only(brand_id, db, selected_sources=active_sources)
     
     thread = threading.Thread(target=run_ai_worker, args=(brand_id,))
     thread.daemon = True
     thread.start()
     
     return {
-        "message": f"Scraping complete for {brand.name}. {inserted} new items queued for AI processing.",
-        "queued": inserted
+        "message": f"Scraping complete for {brand.name} ({', '.join(active_sources)}). {inserted} new items queued for AI processing.",
+        "queued": inserted,
+        "sources": active_sources,
     }
 
 

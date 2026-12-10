@@ -72,7 +72,8 @@ function BusinessInfo() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [brandId, setBrandId] = useState(null);
-  const [isCollecting, setIsCollecting] = useState(false);
+  const [collectingTarget, setCollectingTarget] = useState(null);
+  const [selectedSources, setSelectedSources] = useState(defaultData.dataSources);
   const [statusNotice, setStatusNotice] = useState('');
 
   useEffect(() => {
@@ -102,6 +103,7 @@ function BusinessInfo() {
           };
           setFormData(loaded);
           setSavedSnapshot(loaded);
+          setSelectedSources(loaded.dataSources);
         }
       } catch (e) {
         console.error('Failed to load brand data', e);
@@ -154,6 +156,7 @@ function BusinessInfo() {
 
       if (response.ok) {
         setSavedSnapshot(formData);
+        setSelectedSources(formData.dataSources);
         setEditMode(false);
         setStatusNotice('Workspace configuration updated.');
       } else {
@@ -173,27 +176,47 @@ function BusinessInfo() {
     setStatusNotice('');
   };
 
-  const handleRunCollection = async () => {
-    if (!brandId) return;
-    setIsCollecting(true);
+  const handleRunSourceToggle = (sourceKey) => {
+    setSelectedSources((prev) => ({
+      ...prev,
+      [sourceKey]: !prev[sourceKey],
+    }));
+  };
+
+  const selectedSourceKeys = ['youtube', 'reddit', 'news', 'rss'].filter((key) => selectedSources[key]);
+
+  const handleRunCollection = async (sourcesList = null, targetKey = 'all') => {
+    if (!brandId || collectingTarget) return;
+    if (Array.isArray(sourcesList) && sourcesList.length === 0) {
+      setStatusNotice('Select at least one data source to collect.');
+      return;
+    }
+
+    setCollectingTarget(targetKey);
     setStatusNotice('');
     const token = localStorage.getItem('auth_token');
     const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
     try {
+      const hasCustomSources = Array.isArray(sourcesList) && sourcesList.length > 0;
       const response = await fetch(`${API_BASE_URL}/brands/${brandId}/collect`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
+        headers: {
+          Authorization: `Bearer ${token}`,
+          ...(hasCustomSources ? { 'Content-Type': 'application/json' } : {}),
+        },
+        ...(hasCustomSources ? { body: JSON.stringify({ sources: sourcesList }) } : {}),
       });
+      const payload = await response.json().catch(() => ({}));
       if (response.ok) {
-        setStatusNotice('Data collection completed across enabled streams.');
+        setStatusNotice(payload.message || 'Data collection completed.');
       } else {
-        setStatusNotice('Failed to run data collection.');
+        setStatusNotice(payload.detail || 'Failed to run data collection.');
       }
     } catch (e) {
       setStatusNotice('Error triggering data collection.');
     } finally {
-      setIsCollecting(false);
+      setCollectingTarget(null);
     }
   };
 
@@ -220,11 +243,11 @@ function BusinessInfo() {
                   <button
                     type="button"
                     className="collect-btn"
-                    onClick={handleRunCollection}
-                    disabled={isCollecting || !brandId}
+                    onClick={() => handleRunCollection(null, 'all')}
+                    disabled={Boolean(collectingTarget) || !brandId}
                   >
-                    <RefreshCw size={14} className={isCollecting ? 'spin-icon' : ''} />
-                    <span>{isCollecting ? 'Scraping Data...' : 'Run Collection Now'}</span>
+                    <RefreshCw size={14} className={collectingTarget === 'all' ? 'spin-icon' : ''} />
+                    <span>{collectingTarget === 'all' ? 'Scraping Data...' : 'Run Collection Now'}</span>
                   </button>
                   <button
                     type="button"
@@ -425,13 +448,25 @@ function BusinessInfo() {
               <div className="binfo-source-list">
                 {['youtube', 'reddit', 'news', 'rss'].map((source) => {
                   const enabled = Boolean(formData.dataSources[source]);
+                  const selected = Boolean(selectedSources[source]);
                   const info = SOURCE_META[source];
 
                   return (
                     <div key={source} className="source-row-item">
-                      <div className="source-row-info">
-                        <strong>{info.label}</strong>
-                        <span>{info.desc}</span>
+                      <div className="source-row-left">
+                        {!editMode && (
+                          <input
+                            type="checkbox"
+                            className="source-run-checkbox"
+                            checked={selected}
+                            onChange={() => handleRunSourceToggle(source)}
+                            aria-label={`Select ${info.label} for collection`}
+                          />
+                        )}
+                        <div className="source-row-info">
+                          <strong>{info.label}</strong>
+                          <span>{info.desc}</span>
+                        </div>
                       </div>
 
                       {editMode ? (
@@ -445,14 +480,46 @@ function BusinessInfo() {
                           <span className="source-switch-thumb" />
                         </button>
                       ) : (
-                        <span className={`source-state-label ${enabled ? 'active' : 'inactive'}`}>
-                          {enabled ? 'Enabled' : 'Disabled'}
-                        </span>
+                        <div className="source-row-actions">
+                          <span className={`source-state-label ${enabled ? 'active' : 'inactive'}`}>
+                            {enabled ? 'Enabled' : 'Disabled'}
+                          </span>
+                          <button
+                            type="button"
+                            className="source-run-only-btn"
+                            onClick={() => handleRunCollection([source], source)}
+                            disabled={Boolean(collectingTarget) || !brandId}
+                          >
+                            <RefreshCw size={12} className={collectingTarget === source ? 'spin-icon' : ''} />
+                            <span>{collectingTarget === source ? 'Running...' : 'Run Only'}</span>
+                          </button>
+                        </div>
                       )}
                     </div>
                   );
                 })}
               </div>
+
+              {!editMode && (
+                <div className="source-run-bar">
+                  <span className="source-run-hint">
+                    Test specific sources without changing your saved configuration.
+                  </span>
+                  <button
+                    type="button"
+                    className="collect-btn"
+                    onClick={() => handleRunCollection(selectedSourceKeys, 'selected')}
+                    disabled={Boolean(collectingTarget) || !brandId || selectedSourceKeys.length === 0}
+                  >
+                    <RefreshCw size={14} className={collectingTarget === 'selected' ? 'spin-icon' : ''} />
+                    <span>
+                      {collectingTarget === 'selected'
+                        ? 'Scraping Selected...'
+                        : `Run Selected (${selectedSourceKeys.length})`}
+                    </span>
+                  </button>
+                </div>
+              )}
             </div>
           </section>
         </div>

@@ -44,7 +44,17 @@ def normalize_external_id(value):
     return f"hash:{digest}"
 
 
-def run_scrape_only(brand_id: int, db: Session):
+VALID_SOURCES = ("youtube", "reddit", "news", "rss")
+
+_SCRAPERS = (
+    ("youtube", "YouTube", scrape_youtube),
+    ("reddit", "Reddit", scrape_reddit),
+    ("news", "NewsAPI", scrape_news),
+    ("rss", "RSS", scrape_rss),
+)
+
+
+def run_scrape_only(brand_id: int, db: Session, selected_sources=None):
     brand = db.query(Brand).filter(Brand.id == brand_id).first()
     if not brand:
         print("Brand not found for collection task")
@@ -56,23 +66,16 @@ def run_scrape_only(brand_id: int, db: Session):
     keywords = brand.keywords or []
     sources = brand.data_sources or {}
 
+    if selected_sources is not None:
+        active_set = {str(s).strip().lower() for s in selected_sources if s and str(s).strip()}
+    else:
+        active_set = {key for key, enabled in sources.items() if enabled}
+
     raw_results = []
-
-    if sources.get("youtube"):
-        print("  -> Scraping YouTube...")
-        raw_results.extend(scrape_youtube(name, keywords, industry))
-
-    if sources.get("reddit"):
-        print("  -> Scraping Reddit...")
-        raw_results.extend(scrape_reddit(name, keywords, industry))
-
-    if sources.get("news"):
-        print("  -> Scraping NewsAPI...")
-        raw_results.extend(scrape_news(name, keywords, industry))
-
-    if sources.get("rss"):
-        print("  -> Scraping RSS...")
-        raw_results.extend(scrape_rss(name, keywords, industry))
+    for key, label, scraper_fn in _SCRAPERS:
+        if key in active_set:
+            print(f"  -> Scraping {label}...")
+            raw_results.extend(scraper_fn(name, keywords, industry))
 
     print(f"Collected {len(raw_results)} total items. Checking for duplicates...")
 

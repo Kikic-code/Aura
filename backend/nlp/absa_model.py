@@ -1,15 +1,24 @@
-import os
+import re
 import spacy
-from huggingface_hub import InferenceClient
+
+from nlp.groq_client import _normalize_sentiment, groq_json, vader_sentiment
 
 try:
     nlp = spacy.load("en_core_web_sm")
 except OSError:
     nlp = None
 
-LABEL_MAP = {"LABEL_0": "negative", "LABEL_1": "neutral", "LABEL_2": "positive", "negative": "negative", "neutral": "neutral", "positive": "positive"}
-
 WINDOW_WORDS = 3
+
+
+def _split_sentences(text: str) -> list[str]:
+    if nlp:
+        try:
+            return [sent.text.strip() for sent in nlp(text).sents if sent.text.strip()]
+        except Exception:
+            pass
+    return [s.strip() for s in re.split(r"(?<=[.!?])\s+", text) if s.strip()]
+
 
 def _extract_window(text: str, keyword: str) -> str:
     tokens = text.split()
@@ -22,60 +31,59 @@ def _extract_window(text: str, keyword: str) -> str:
             return " ".join(tokens[start:end])
     return text
 
-def _analyze_aspect_sentiment(text: str) -> dict:
-    hf_key = os.getenv("HF_API_KEY")
-    default = {"label": "neutral", "score": 0.0}
-    if not hf_key:
-        return default
-    try:
-        client = InferenceClient(token=hf_key)
-        response = client.text_classification(
-            text=text[:512],
-            model="cardiffnlp/twitter-roberta-base-sentiment-latest"
-        )
-        if not response:
-            return default
-        top = response[0]
-        label = LABEL_MAP.get(top.label, "neutral")
-        score = float(top.score)
-        if label == "negative":
-            score = -score
-        return {"label": label, "score": score}
-    except Exception:
-        return default
 
-def extract_aspects(text: str, aspect_keywords: list) -> list:
-    if not nlp or not aspect_keywords or not text:
+def _analyze_aspect_sentiment(text: str, aspect: str = "", use_llm: bool = True) -> dict:
+    if use_llm:
+        data = groq_json(
+            [
+                {
+                    "role": "system",
+                    "content": (
+                        "Analyze sentiment specifically toward the target aspect in this snippet. "
+                        'Return ONLY valid JSON: {"label": "positive"|"neutral"|"negative", "score": -1.0 to 1.0, "confidence": 0.0 to 1.0}.'
+                    ),
+                },
+                {"role": "user", "content": f"Aspect: {aspect or 'general'}\nSnippet: {text[:512]}"},
+            ],
+            max_tokens=400,
+            temperature=0.0,
+        )
+        if data and "label" in data:
+            norm = _normalize_sentiment(data.get("label"), data.get("score"), data.get("confidence"))
+            return {"label": norm["label"], "score": norm["score"]}
+
+    fallback = vader_sentiment(text)
+    return {"label": fallback["label"], "score": fallback["score"]}
+
+
+def extract_aspects(text: str, aspect_keywords: list, use_llm: bool = True) -> list:
+    if not aspect_keywords or not text:
         return []
 
-    try:
-        doc = nlp(text)
-    except Exception:
+    sentences = _split_sentences(text)
+    if not sentences:
         return []
 
     results = []
-    keywords = [k.lower() for k in aspect_keywords]
+    keywords = [k.lower() for k in aspect_keywords if k and k.strip()]
     seen = set()
 
-    for sent in doc.sents:
-        sentence_text = sent.text.strip()
-        if not sentence_text:
-            continue
-
+    for sentence_text in sentences:
+        lowered_sentence = sentence_text.lower()
         for aspect in keywords:
-            if aspect in sentence_text.lower():
+            if aspect in lowered_sentence:
                 if aspect in seen:
                     continue
                 seen.add(aspect)
 
                 windowed = _extract_window(sentence_text, aspect)
-                sentiment_data = _analyze_aspect_sentiment(windowed)
+                sentiment_data = _analyze_aspect_sentiment(windowed, aspect, use_llm=use_llm)
 
                 results.append({
                     "aspect": aspect,
                     "sentence": windowed,
                     "sentiment_label": sentiment_data["label"],
-                    "sentiment_score": sentiment_data["score"]
+                    "sentiment_score": sentiment_data["score"],
                 })
 
     return results

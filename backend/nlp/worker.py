@@ -4,9 +4,8 @@ from database import SessionLocal
 from models import Brand, RawReview, SentimentResult, EmotionResult, AspectResult, Alert, AiSuggestion
 from sqlalchemy import func
 from nlp.preprocessor import clean_review_text
-from nlp.sentiment_model import analyze_sentiment
-from nlp.emotion_model import analyze_emotion
 from nlp.absa_model import extract_aspects
+from nlp.groq_client import analyze_reviews_batch, lexicon_emotion, vader_sentiment
 from nlp.nlp_pipeline import run_trend_analysis
 from nlp.ai_suggestion import generate_brand_health_strategy
 
@@ -39,7 +38,7 @@ def _do_work(brand_id: int):
 
         print(f"Worker starting for {brand.name}: {len(unprocessed)} rows pending...")
 
-        BATCH_SIZE = 20
+        BATCH_SIZE = 10
         count = 0
         for i in range(0, len(unprocessed), BATCH_SIZE):
             if is_shutting_down:
@@ -47,63 +46,70 @@ def _do_work(brand_id: int):
                 break
 
             batch = unprocessed[i:i+BATCH_SIZE]
-            
+            cleaned_pairs = []
+            batch_inputs = []
+
             for review in batch:
                 cleaned_text = clean_review_text(review.text)
                 if cleaned_text:
-                    try:
-                        # 1. Sentiment
-                        sent_data = analyze_sentiment(cleaned_text)
-                        sentiment_entry = SentimentResult(
-                            review_id=review.id,
-                            brand_id=brand.id,
-                            label=sent_data["label"],
-                            score=sent_data["score"],
-                            confidence=sent_data["confidence"]
-                        )
-                        db.add(sentiment_entry)
-
-                        # 2. Emotion
-                        emo_data = analyze_emotion(cleaned_text)
-                        emotion_entry = EmotionResult(
-                            review_id=review.id,
-                            brand_id=brand.id,
-                            happy=emo_data["happy"],
-                            angry=emo_data["angry"],
-                            sad=emo_data["sad"],
-                            fear=emo_data["fear"],
-                            surprise=emo_data["surprise"]
-                        )
-                        db.add(emotion_entry)
-
-                        # 3. ABSA
-                        if aspect_keywords:
-                            absa_data = extract_aspects(cleaned_text, aspect_keywords)
-                            for item in absa_data:
-                                aspect_entry = AspectResult(
-                                    review_id=review.id,
-                                    brand_id=brand.id,
-                                    aspect=item["aspect"],
-                                    sentiment_label=item["sentiment_label"],
-                                    sentiment_score=item["sentiment_score"]
-                                )
-                                db.add(aspect_entry)
-                        
-                        # Mark as processed only if successful
-                        review.sentiment_processed = True
-                        
-                    except Exception as item_idx:
-                        print(f"Skipping review {review.id} due to API Error: {item_idx}")
-                        # Keep it marked as False to retry later
+                    cleaned_pairs.append((review, cleaned_text))
+                    batch_inputs.append({"id": review.id, "text": cleaned_text})
                 else:
-                    # Empty text, just mark processed so we don't try again
                     review.sentiment_processed = True
-                    
+                    count += 1
+
+            batch_results = analyze_reviews_batch(batch_inputs, aspect_keywords) if batch_inputs else {}
+
+            for review, cleaned_text in cleaned_pairs:
+                try:
+                    item_res = batch_results.get(review.id)
+                    if item_res:
+                        sent_data = item_res["sentiment"]
+                        emo_data = item_res["emotions"]
+                        absa_data = item_res["aspects"]
+                    else:
+                        sent_data = vader_sentiment(cleaned_text)
+                        emo_data = lexicon_emotion(cleaned_text)
+                        absa_data = extract_aspects(cleaned_text, aspect_keywords, use_llm=False) if aspect_keywords else []
+
+                    db.add(SentimentResult(
+                        review_id=review.id,
+                        brand_id=brand.id,
+                        label=sent_data["label"],
+                        score=sent_data["score"],
+                        confidence=sent_data["confidence"]
+                    ))
+
+                    db.add(EmotionResult(
+                        review_id=review.id,
+                        brand_id=brand.id,
+                        happy=emo_data["happy"],
+                        angry=emo_data["angry"],
+                        sad=emo_data["sad"],
+                        fear=emo_data["fear"],
+                        surprise=emo_data["surprise"]
+                    ))
+
+                    for item in absa_data:
+                        db.add(AspectResult(
+                            review_id=review.id,
+                            brand_id=brand.id,
+                            aspect=item["aspect"],
+                            sentiment_label=item["sentiment_label"],
+                            sentiment_score=item["sentiment_score"]
+                        ))
+
+                    review.sentiment_processed = True
+                except Exception as item_err:
+                    print(f"Skipping review {review.id} due to processing error: {item_err}")
+
                 count += 1
-                
+
             # Commit the batch so the progress bar sees updates
             db.commit()
             print(f"  Processed batch of {len(batch)}... ({count}/{len(unprocessed)})")
+            if i + BATCH_SIZE < len(unprocessed):
+                time.sleep(0.5)
             
         print(f"Worker finished processing rows for {brand.name}. Running trend analysis...")
         run_trend_analysis(brand, db)
